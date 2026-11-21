@@ -126,7 +126,9 @@ for (const flipped of [true, false]) {
     const before = await board(page);
     expect(before).toMatchObject({ session, action: 4, turn: 'BLACK', state: 'PLAYING', hand: ['b4', 'b5', 'b9', 'w2', 'w9'] });
     await next(page).click();
-    await expect(page.locator('#tutorial-panel')).toHaveAttribute('data-mode', 'review');
+    const review = page.locator('#tutorial-panel');
+    await expect(review).toHaveAttribute('data-mode', 'review');
+    await expect(page.locator('#tutorial-close')).toBeVisible();
     await expect(cue(page).locator('p')).toHaveText([
       '你可以繼續完成此局，或點選右邊按鈕，',
       '切換成同機雙人對戰，或挑戰更強大的AI對手。',
@@ -136,13 +138,44 @@ for (const flipped of [true, false]) {
     await page.screenshot({ path: testInfo.outputPath('handoff.png') });
     expect(await board(page)).toEqual(before);
     expect(await page.evaluate(() => MathDuelTutorial.readPreferences(localStorage).completed)).toBe(true);
-    await hand(page, 'b4').click();
-    await expect(page.locator('#black-equation [data-role="stage-hand-cards"] [data-card-id="b4"]')).toBeVisible();
-    await expect(page.locator('#tutorial-panel')).toBeVisible();
-    await page.locator('#tutorial-close').click();
-    await expect(page.locator('#tutorial-panel')).toBeHidden();
+    if (flipped) {
+      await hand(page, 'b4').click();
+    } else {
+      await page.locator('.utility-rules').click();
+      await page.locator('#modal-close-btn').click();
+      await expect(review).toHaveAttribute('data-mode', 'review');
+      await op(page, '-').click();
+    }
+    await expect(review).toHaveAttribute('data-mode', 'summary');
+    await expect(cue(page).locator('[data-line]')).toHaveText([
+      '勝利條件：', '讓對手無法運算。', '運算完後手牌中都是對手的顏色。'
+    ]);
+    await expect(page.locator('#tutorial-close')).toBeHidden();
+    await expect(review).toHaveCSS('pointer-events', 'none');
+    const viewport = page.viewportSize();
+    const compact = viewport.width < viewport.height ? { width: 320, height: 480 } : { width: 667, height: 320 };
+    for (const size of [compact, viewport]) {
+      await page.setViewportSize(size);
+      await expect.poll(() => review.evaluate(panel => {
+        const note = panel.getBoundingClientRect();
+        if (note.left < 0 || note.right > innerWidth || note.top < 0 || note.bottom > innerHeight) return ['viewport'];
+        return [...document.querySelectorAll(
+          '#game-board [data-card-id], .action-zone button, .utility-rail .table-icon, ' +
+          '#white-label, #black-label, #ui-center-label, .player-turn-status'
+        )]
+          .filter(element => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden')
+          .flatMap(element => {
+            const rect = element.getBoundingClientRect();
+            const width = Math.min(rect.right, note.right) - Math.max(rect.left, note.left);
+            const height = Math.min(rect.bottom, note.bottom) - Math.max(rect.top, note.top);
+            return width > 0.5 && height > 0.5 ? [element.dataset.cardId || element.id || element.textContent.trim()] : [];
+          });
+      }), { message: `Overlaps at ${size.width} × ${size.height}` }).toEqual([]);
+    }
+    await page.screenshot({ path: testInfo.outputPath('win-conditions-note.png'), scale: 'css' });
     expect(await board(page)).toEqual(before);
     if (flipped) {
+      await expect(page.locator('#black-equation [data-role="stage-hand-cards"] [data-card-id="b4"]')).toBeVisible();
       await hand(page, 'b9').click();
       await op(page, '-').click();
       await field(page, 'w5').click();
@@ -152,6 +185,7 @@ for (const flipped of [true, false]) {
       await field(page, 'b9').click();
       await send(page).click();
       await expect.poll(() => board(page)).toMatchObject({ session, action: 5, last: '9 - 4 = 5' });
+      await expect(review).toHaveAttribute('data-mode', 'summary');
     }
   });
 }

@@ -11,7 +11,7 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%231e293b'/%3E%3C/svg%3E">
   <meta name="theme-color" content="#1e293b">
   <link rel="stylesheet" href="../shared/guide-spotlight.css?v=5">
-  <link rel="stylesheet" href="tabletop.css?v=2.12.1">
+  <link rel="stylesheet" href="tabletop.css?v=2.12.2">
 </head>
 
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans selection:bg-blue-200">
@@ -421,7 +421,7 @@
     let guideEventSerial = 0;
     let tutorialSpotlight = null;
     let tutorialGate = null;
-    let tutorialReview = false;
+    let tutorialReview = null;
     let currentDialog = null;
     let dialogOpener = null;
     const dialogWaiters = new Set();
@@ -502,6 +502,9 @@
     }
 
     function emitGuideEvent(event) {
+      if (event.type === 'selection.changed' && tutorialReview === 'review' && !isAITurn()) {
+        tutorialReview = 'summary';
+      }
       if (!tutorialSession) return;
       const session = tutorialSession;
       if (event.type === 'selection.changed') { session.rejected = false; session.notice = null; }
@@ -516,7 +519,7 @@
         if (effect.type === 'release') finishTutorialGate(effect.proceed);
       });
       if (session.state.status === 'completed') {
-        tutorialReview = true;
+        tutorialReview = 'review';
         tutorialPreferences = { ...tutorialPreferences, completed: true };
         MathDuelTutorial.writePreferences(tutorialStorage(), tutorialPreferences);
         tutorialSession = null;
@@ -534,7 +537,7 @@
     function endTutorial() { stopTutorial('skip'); }
 
     function closeTutorialReview() {
-      tutorialReview = false;
+      tutorialReview = null;
       renderTutorial();
       const nextTarget = document.querySelector('#black-actions .op-btn:not(:disabled)') || document.querySelector('.utility-rules');
       nextTarget.focus({ preventScroll: true });
@@ -561,7 +564,7 @@
       cancelGameWork();
       game = nextGame;
       gameSession = { id: ++sessionSerial, action: 0, activeAction: null };
-      tutorialReview = false;
+      tutorialReview = null;
       clearGameMotion();
       closeUtilityMenus();
       resetAiWorker();
@@ -2042,7 +2045,7 @@
       const lines = guidance?.lines || [];
       const visible = lines.length > 0 || tutorialReview;
       document.body.classList.toggle('is-tutorial', active);
-      document.body.classList.toggle('is-tutorial-review', tutorialReview);
+      document.body.classList.toggle('is-tutorial-review', Boolean(tutorialReview));
       for (const region of document.querySelectorAll('#game-board > section')) region.inert = Boolean(tutorialGate);
       document.querySelectorAll('[data-tutorial-focus]').forEach(element => element.removeAttribute('data-tutorial-focus'));
 
@@ -2065,9 +2068,9 @@
 
       panel.hidden = !visible;
       if (!visible) { tutorialSpotlight?.clear(); return; }
-      panel.dataset.mode = tutorialReview ? 'review' : guidance?.mode || 'observe';
+      panel.dataset.mode = tutorialReview || guidance?.mode || 'observe';
       const copy = document.getElementById('tutorial-copy');
-      const copyKey = `${LANG}:${tutorialReview ? 'review' : lines.join(',')}`;
+      const copyKey = `${LANG}:${tutorialReview || lines.join(',')}`;
       if (copy.dataset.lines !== copyKey) {
         copy.dataset.lines = copyKey;
         panel.lang = LANG === 'zh' ? 'zh-Hant' : 'en';
@@ -2075,7 +2078,8 @@
           const { intro, heading, conditions } = MathDuelTutorial.lessonReview;
           const list = document.createElement('ul');
           list.append(...conditions.map(key => makeTutorialLine(key, 'li')));
-          copy.replaceChildren(...intro.map(key => makeTutorialLine(key)), makeTutorialLine(heading), list);
+          const introduction = tutorialReview === 'review' ? intro.map(key => makeTutorialLine(key)) : [];
+          copy.replaceChildren(...introduction, makeTutorialLine(heading), list);
         } else {
           copy.replaceChildren(...lines.map(key => makeTutorialLine(key)));
         }
@@ -2087,7 +2091,7 @@
       next.textContent = t(tutorialSession?.state.stepIndex === 4 ? 'tutorial_play' : 'tutorial_continue');
       back.hidden = !checkpoint?.index;
       back.setAttribute('aria-label', t('tutorial_back'));
-      close.hidden = !tutorialReview;
+      close.hidden = tutorialReview !== 'review';
       close.setAttribute('aria-label', t('close'));
 
       if (currentDialog) { tutorialSpotlight?.clear(); return; }
@@ -2148,6 +2152,7 @@
     }
 
     function positionTutorialPrompt(panel, anchorElements, targets, utility) {
+      const summary = panel.dataset.mode === 'summary';
       const occupiedParts = elements => elements.flatMap(element => {
         if (!element) return [];
         if (element.matches('.hand-grid, #center-cards')) return [...element.querySelectorAll('[data-card-id]')];
@@ -2160,26 +2165,35 @@
         return rect.width && rect.height ? [rect] : [];
       });
       const anchors = rectangles(occupiedParts(anchorElements));
-      const anchor = anchors.length ? {
+      const tabletop = document.getElementById('table-area').getBoundingClientRect();
+      const anchor = summary ? {
+        left: tabletop.right, right: tabletop.right, top: tabletop.top, bottom: tabletop.top
+      } : anchors.length ? {
         left: Math.min(...anchors.map(rect => rect.left)),
         top: Math.min(...anchors.map(rect => rect.top)),
         right: Math.max(...anchors.map(rect => rect.right)),
         bottom: Math.max(...anchors.map(rect => rect.bottom))
       } : document.getElementById('center-cards').getBoundingClientRect();
       const interactive = !tutorialGate && game.turn === 'BLACK';
-      const controls = interactive ? document.querySelectorAll('.action-zone.is-active button:not(:disabled)') : [];
+      const controls = summary ? document.querySelectorAll('.action-zone button')
+        : interactive ? document.querySelectorAll('.action-zone.is-active button:not(:disabled)') : [];
       const playableCards = interactive
         ? document.querySelectorAll('#black-hand [data-card-id], #center-cards [data-card-id], #black-equation [data-card-id]')
         : [];
-      const protectedElements = new Set([...occupiedParts(targets), ...utility, ...controls, ...playableCards]);
-      const otherCards = [...document.querySelectorAll('#game-board [data-card-id]')].filter(card => !protectedElements.has(card));
+      const cards = [...document.querySelectorAll('#game-board [data-card-id]')];
+      const visiblePieces = summary ? [...cards, ...document.querySelectorAll(
+        '#white-label, #black-label, #ui-center-label, .player-turn-status, ' +
+        '.equation-zone.is-working .operand-divider, .equation-zone.is-working .play-stage-operator'
+      )] : playableCards;
+      const protectedElements = new Set([...occupiedParts(targets), ...utility, ...controls, ...visiblePieces]);
+      const otherCards = summary ? [] : cards.filter(card => !protectedElements.has(card));
       const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
       const position = MathDuelTutorial.placePrompt(panel.getBoundingClientRect(), viewport, anchor,
         rectangles(protectedElements), rectangles(otherCards));
       panel.style.left = `${position.left}px`;
       panel.style.top = `${position.top}px`;
       panel.style.setProperty('--pointer-offset', `${position.offset || 0}px`);
-      panel.dataset.point = position.side || '';
+      panel.dataset.point = summary ? '' : position.side || '';
     }
 
     function renderHistory() {
