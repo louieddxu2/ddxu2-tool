@@ -11,7 +11,7 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%231e293b'/%3E%3C/svg%3E">
   <meta name="theme-color" content="#1e293b">
   <link rel="stylesheet" href="../shared/guide-spotlight.css?v=5">
-  <link rel="stylesheet" href="tabletop.css?v=2.12.0">
+  <link rel="stylesheet" href="tabletop.css?v=2.12.1">
 </head>
 
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans selection:bg-blue-200">
@@ -397,7 +397,7 @@
    <script src="rule-modes.js"></script>
   <script src="../shared/flow-guide.js?v=2"></script>
   <script src="../shared/guide-spotlight.js?v=5"></script>
-  <script src="tutorial.js?v=11"></script>
+  <script src="tutorial.js?v=12"></script>
   <script src="../shared/card-motion.js?v=2"></script>
   <script src="../shared/equation-witness.js?v=1"></script>
   <script>
@@ -2070,19 +2070,14 @@
       const copyKey = `${LANG}:${tutorialReview ? 'review' : lines.join(',')}`;
       if (copy.dataset.lines !== copyKey) {
         copy.dataset.lines = copyKey;
-        const makeLine = (key, tag = 'p') => {
-          const line = document.createElement(tag);
-          line.dataset.line = key;
-          line.textContent = MathDuelTutorial.text(key, LANG);
-          return line;
-        };
+        panel.lang = LANG === 'zh' ? 'zh-Hant' : 'en';
         if (tutorialReview) {
           const { intro, heading, conditions } = MathDuelTutorial.lessonReview;
           const list = document.createElement('ul');
-          list.append(...conditions.map(key => makeLine(key, 'li')));
-          copy.replaceChildren(makeLine(intro), makeLine(heading), list);
+          list.append(...conditions.map(key => makeTutorialLine(key, 'li')));
+          copy.replaceChildren(...intro.map(key => makeTutorialLine(key)), makeTutorialLine(heading), list);
         } else {
-          copy.replaceChildren(...lines.map(key => makeLine(key)));
+          copy.replaceChildren(...lines.map(key => makeTutorialLine(key)));
         }
       }
       const next = document.getElementById('tutorial-next');
@@ -2125,6 +2120,31 @@
         mode: guidance.mode,
         avoid: utility
       });
+    }
+
+    function makeTutorialLine(key, tag = 'p') {
+      const line = document.createElement(tag);
+      line.dataset.line = key;
+      const text = MathDuelTutorial.text(key, LANG);
+      const clauses = LANG === 'zh' ? text.match(/[^，；。！？]*[，；。！？]|[^，；。！？]+/gu) : [text];
+      const equation = /(\d+\s*[+＋−\-×÷]\s*\d+\s*[=＝]\s*\d+)/u;
+      for (const clause of clauses) {
+        if (line.childNodes.length) line.append(document.createElement('wbr'));
+        const phrase = document.createElement('span');
+        phrase.className = 'tutorial-phrase';
+        clause.split(equation).forEach((part, index) => {
+          if (index % 2 === 0) {
+            phrase.append(part);
+          } else {
+            const math = document.createElement('span');
+            math.className = 'tutorial-equation';
+            math.textContent = part;
+            phrase.append(math);
+          }
+        });
+        line.append(phrase);
+      }
+      return line;
     }
 
     function positionTutorialPrompt(panel, anchorElements, targets, utility) {

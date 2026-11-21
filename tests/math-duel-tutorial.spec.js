@@ -75,7 +75,9 @@ async function playOpening(page) {
 async function playDivision(page) {
   await playOpening(page);
   await expect(cue(page)).toContainText('現在你仍有7張黑牌，只有1張白牌');
-  await expect(cue(page)).toContainText('72÷36＝2');
+  const division = cue(page).locator('[data-line="division"] .tutorial-equation');
+  await expect(division).toHaveText('72÷36＝2');
+  await expect(division).toHaveCSS('white-space', 'nowrap');
   for (const id of ['b7', 'b2', 'b6', 'b3']) await hand(page, id).click();
   await op(page, '/').click();
   await field(page, 'w2').click();
@@ -125,6 +127,11 @@ for (const flipped of [true, false]) {
     expect(before).toMatchObject({ session, action: 4, turn: 'BLACK', state: 'PLAYING', hand: ['b4', 'b5', 'b9', 'w2', 'w9'] });
     await next(page).click();
     await expect(page.locator('#tutorial-panel')).toHaveAttribute('data-mode', 'review');
+    await expect(cue(page).locator('p')).toHaveText([
+      '你可以繼續完成此局，或點選右邊按鈕，',
+      '切換成同機雙人對戰，或挑戰更強大的AI對手。',
+      '勝利條件：'
+    ]);
     await expect(cue(page).getByRole('listitem')).toHaveText(['讓對手無法運算。', '運算完後手牌中都是對手的顏色。']);
     await page.screenshot({ path: testInfo.outputPath('handoff.png') });
     expect(await board(page)).toEqual(before);

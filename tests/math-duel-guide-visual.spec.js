@@ -39,6 +39,7 @@ test('keeps the full prompt readable in each language and adapts its spotlight t
     await expect(spotlight(page)).toHaveAttribute('data-mode', 'observe');
     await expect(spotlight(page).locator('svg')).toHaveAttribute('viewBox', `0 0 ${viewport.width} ${viewport.height}`);
     await expect(panel(page)).toContainText('白9一開始就在場中央');
+    await expect(panel(page).locator('[data-line="welcome"] + [data-line="setup"]')).toHaveCSS('display', 'block');
     await expectReadable(page);
     await page.locator('.utility-language').click();
     await expect(panel(page)).toContainText('White’s 9 starts in the center.');

@@ -365,7 +365,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
   position: fixed;
   z-index: 1010;
   width: max-content;
-  max-width: min(352px, calc(100vw - 20px));
+  max-width: min(400px, calc(100vw - 16px));
   max-height: calc(100dvh - 16px);
   display: flex;
   flex-direction: column;
@@ -401,9 +401,11 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 .tutorial-panel[data-point="top"]::before { top: -5px; left: calc(var(--pointer-offset) - 4px); transform: rotate(225deg); }
 .tutorial-panel[data-point="left"]::before { left: -7px; top: calc(var(--pointer-offset) - 4px); transform: rotate(135deg); }
 .tutorial-panel[data-point="right"]::before { right: -5px; top: calc(var(--pointer-offset) - 4px); transform: rotate(-45deg); }
-.tutorial-copy { min-height: 0; overflow: auto; overflow-wrap: anywhere; }
+.tutorial-copy { min-height: 0; overflow: auto; line-break: strict; overflow-wrap: break-word; }
 .tutorial-copy p { margin: 0; }
 .tutorial-copy p + p { margin-top: 2px; }
+.tutorial-phrase { display: inline-block; max-width: 100%; vertical-align: top; }
+.tutorial-equation { white-space: nowrap; }
 .tutorial-copy :is([data-line="waysToWin"], [data-line="winConditions"], [data-line="lastRule"]) { font-weight: 700; }
 .tutorial-copy :is([data-line="firstEquation"], [data-line="division"], [data-line="flippedEquation"]) {
   color: var(--cue);
@@ -435,14 +437,16 @@ body:is(.is-tutorial, .is-tutorial-review) .play-hint { display: none; }
 .is-tutorial-review [data-role="utility-mode"] { border-color: #326c62; }
 
 @media (orientation: landscape) {
-  .tutorial-panel { max-width: min(260px, calc(100vw - 20px)); }
+  .tutorial-panel { max-width: min(400px, max(260px, 47vw), calc(100vw - 16px)); }
+}
+@media (max-width: 720px) and (orientation: landscape) {
+  .tutorial-panel { max-width: min(270px, calc(100vw - 16px)); }
+}
+@media (min-width: 650px) and (max-width: 720px) and (orientation: landscape) {
+  .tutorial-panel:lang(zh) { max-width: min(400px, calc(100vw - 16px)); }
 }
 @media (max-height: 520px) {
   .tutorial-panel { font-size: 12px; }
-  .tutorial-panel:not([data-mode="review"]) .tutorial-copy p { display: inline; }
-  .tutorial-panel:not([data-mode="review"]) .tutorial-copy p + p::before { content: " "; }
-  .tutorial-panel:not([data-mode="review"]) .tutorial-copy [data-line="waysToWin"],
-  .tutorial-panel:not([data-mode="review"]) .tutorial-copy [data-line="lastRule"] { display: block; }
   .tutorial-panel button:not(.tutorial-close) { min-height: 26px; }
 }
 @media (max-width: 360px) and (orientation: portrait) {

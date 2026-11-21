@@ -96,7 +96,7 @@ test('completes only after the fourth real turn and release of the handoff', () 
 
 test('scripted dialogue is available in both languages and the review has two victory conditions', () => {
   const { intro, heading, conditions } = tutorial.lessonReview;
-  const keys = [intro, heading, ...conditions, ...tutorial.definition.steps.flatMap(({ checkpoints }) =>
+  const keys = [...intro, heading, ...conditions, ...tutorial.definition.steps.flatMap(({ checkpoints }) =>
     Object.values(checkpoints).flatMap(frames => frames.flatMap(frame => frame.lines))
   )];
   for (const key of keys) {

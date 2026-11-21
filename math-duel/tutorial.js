@@ -47,7 +47,8 @@
       lastRule: '最後一個小規則：',
       flipWhiteNine: '數字6可以轉過來當作9使用，反之亦然。',
       tryIt: '有需要的話就用用看吧，教學就到這邊～',
-      continueGame: '你可以繼續完成此局，或點選右邊按鈕，切換成同機雙人對戰，或挑戰更強大的AI對手。',
+      continueGame: '你可以繼續完成此局，或點選右邊按鈕，',
+      continueMode: '切換成同機雙人對戰，或挑戰更強大的AI對手。',
       winConditions: '勝利條件：',
       stopOpponent: '讓對手無法運算。',
       swapColors: '運算完後手牌中都是對手的顏色。',
@@ -95,7 +96,8 @@
       lastRule: 'One last rule:',
       flipWhiteNine: 'A 6 can turn into a 9, and a 9 can turn into a 6.',
       tryIt: 'Try it when it helps. That’s the end of the tutorial!',
-      continueGame: 'Finish this game, or use the button on the right to switch to local two-player play or challenge a stronger AI.',
+      continueGame: 'Finish this game, or use the button on the right',
+      continueMode: 'to switch to local two-player play or challenge a stronger AI.',
       winConditions: 'Ways to win:',
       stopOpponent: 'Leave your opponent without a valid equation.',
       swapColors: 'End your turn with a hand entirely in your opponent’s color.',
@@ -123,7 +125,7 @@
   const opponentKeep = observe(['opponentKeep'], [cards('center', ['w1', 'w2'])]);
   const keptSix = observe(['keptSix', 'flipRule'], [cards('center', ['b6'])]);
   const flippedEquation = observe(['flippedEquation'], [cards('equation-target', ['b6'], 'WHITE')]);
-  const lessonReview = { intro: 'continueGame', heading: 'winConditions', conditions: ['stopOpponent', 'swapColors'] };
+  const lessonReview = { intro: ['continueGame', 'continueMode'], heading: 'winConditions', conditions: ['stopOpponent', 'swapColors'] };
   const sameIds = (a, b) => a.length === b.length && b.every(id => a.includes(id));
   const isFlipBranch = game => game.center.some(card => card.id === 'b6');
 
