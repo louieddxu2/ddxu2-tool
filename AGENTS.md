@@ -16,3 +16,7 @@
 4. Do not change file encoding unless the user explicitly asks.
 5. After edits, re-open files with the same encoding and verify Traditional Chinese strings remain intact.
 6. For any file that contains Traditional Chinese, editing without encoding confirmation is prohibited.
+
+## Guide / introduction copy
+
+撰寫或修改任何教學、操作引導、新手提示、網頁或遊戲介紹文字之前，先讀 `GUIDE_WRITING.md`，並依其原則撰寫與自查。
