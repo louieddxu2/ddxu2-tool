@@ -150,7 +150,9 @@ for (const flipped of [true, false]) {
     await expect(cue(page).locator('[data-line]')).toHaveText([
       '勝利條件：', '讓對手無法運算。', '運算完後手牌中都是對手的顏色。'
     ]);
-    await expect(page.locator('#tutorial-close')).toBeHidden();
+    const closeReview = page.locator('#tutorial-close');
+    await expect(closeReview).toBeVisible();
+    await expect(closeReview).toHaveCSS('pointer-events', 'auto');
     await expect(review).toHaveCSS('pointer-events', 'none');
     const viewport = page.viewportSize();
     const compact = viewport.width < viewport.height ? { width: 320, height: 480 } : { width: 667, height: 320 };
@@ -187,6 +189,9 @@ for (const flipped of [true, false]) {
       await expect.poll(() => board(page)).toMatchObject({ session, action: 5, last: '9 - 4 = 5' });
       await expect(review).toHaveAttribute('data-mode', 'summary');
     }
+    await closeReview.click();
+    await expect(review).toBeHidden();
+    expect((await board(page)).session).toBe(session);
   });
 }
 
