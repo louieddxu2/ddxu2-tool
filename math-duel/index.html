@@ -11,7 +11,7 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%231e293b'/%3E%3C/svg%3E">
   <meta name="theme-color" content="#1e293b">
   <link rel="stylesheet" href="../shared/guide-spotlight.css?v=5">
-  <link rel="stylesheet" href="tabletop.css?v=2.10.3">
+  <link rel="stylesheet" href="tabletop.css?v=2.11.0">
 </head>
 
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans selection:bg-blue-200">
@@ -76,7 +76,6 @@
         play_hint_select: '點選手牌、運算符號與中央目標牌',
         play_hint_arrange: '系統自動排列算式，不必依順序點選',
         welcome_title: '開始遊玩',
-        welcome_detail: '目標：讓手牌全部變成對手的顏色。每回合選手牌與運算符號組成算式，並選中央牌組成目標數字；算式答案等於目標數字才能交換。',
         welcome_rules: '查看文字規則',
         welcome_hide: '不再顯示',
         tutorial_start: '開始教學',
@@ -84,12 +83,8 @@
         tutorial_skip: '直接遊玩',
         tutorial_exit: '略過教學',
         tutorial_retry: '重新開始教學',
-        tutorial_help: '提示',
         tutorial_continue: '下一步',
-        tutorial_back: '上一段說明', tutorial_play: '開始遊玩', tutorial_menu: '教學與規則',
-        tutorial_status_watch: '輪到 AI',
-        tutorial_status_play: '輪到你出牌', tutorial_status_keep: '選兩張留下', tutorial_status_complete: '教學完成',
-        tutorial_status_resolving: '換牌中',
+        tutorial_back: '上一段說明', tutorial_play: '繼續這局', tutorial_menu: '教學與規則',
         tutorial_restart_confirm: '目前這局將重新開始，確定開始教學？',
         tutorial_practice: '教學',
         waiting_first: '等待第一手...',
@@ -155,7 +150,6 @@
         play_hint_select: 'Tap hand cards, an operator, and center target cards.',
         play_hint_arrange: 'Auto-arranged; tap in any order.',
         welcome_title: 'Start playing',
-        welcome_detail: 'Goal: turn every card in your hand into the opponent’s color. Each turn, choose hand cards and an operator for an equation, plus center cards for a target number; trade when the equation answer matches the target number.',
         welcome_rules: 'Read the rules',
         welcome_hide: "Don't show again",
         tutorial_start: 'Start tutorial',
@@ -163,12 +157,8 @@
         tutorial_skip: 'Just play',
         tutorial_exit: 'Skip tutorial',
         tutorial_retry: 'Restart tutorial',
-        tutorial_help: 'Hint',
         tutorial_continue: 'Next',
-        tutorial_back: 'Previous explanation', tutorial_play: 'Play a game', tutorial_menu: 'Tutorial and rules',
-        tutorial_status_watch: 'AI\'s turn',
-        tutorial_status_play: 'Your turn to play', tutorial_status_keep: 'Choose two to keep', tutorial_status_complete: 'Complete',
-        tutorial_status_resolving: 'Trading',
+        tutorial_back: 'Previous explanation', tutorial_play: 'Continue this game', tutorial_menu: 'Tutorial and rules',
         tutorial_restart_confirm: 'This will restart the current game. Start the tutorial?',
         tutorial_practice: 'Practice',
         waiting_first: 'Waiting for first move...',
@@ -269,8 +259,7 @@
               <button class="op-btn" data-op="*">×</button><button class="op-btn" data-op="/">÷</button>
             </div>
             <button data-role="main-btn" onclick="handleMainAction()"></button>
-            <button type="button" data-role="plan-continue-btn" onclick="continueAiPlan(event)" class="hidden"></button>
-            <button type="button" data-role="guide-back-btn" onclick="backTutorial()" class="guide-back" hidden>‹</button>
+            <button type="button" data-role="plan-continue-btn" onclick="continueAiPlan()" class="hidden"></button>
             <button data-role="giveup-btn" onclick="giveUp()"></button>
             <button data-role="pass-btn" onclick="passTurn()" class="hidden"></button>
           </div>
@@ -289,8 +278,8 @@
             </div>
             <div data-role="move-preview" aria-live="polite" class="hidden operation-result"></div>
             <p id="white-play-hint" class="play-hint" aria-hidden="true">
-              <span class="hint-line"><span class="hint-kind" data-hint-label="select"></span><span data-hint="select"></span></span>
-              <span class="hint-line"><span class="hint-kind" data-hint-label="arrange"></span><span data-hint="arrange"></span></span>
+              <span class="hint-line"><span data-hint="select"></span></span>
+              <span class="hint-line"><span data-hint="arrange"></span></span>
             </p>
           </div>
         </section>
@@ -313,8 +302,8 @@
             </div>
             <div data-role="move-preview" aria-live="polite" class="hidden operation-result"></div>
             <p id="black-play-hint" class="play-hint" aria-hidden="true">
-              <span class="hint-line"><span class="hint-kind" data-hint-label="select"></span><span data-hint="select"></span></span>
-              <span class="hint-line"><span class="hint-kind" data-hint-label="arrange"></span><span data-hint="arrange"></span></span>
+              <span class="hint-line"><span data-hint="select"></span></span>
+              <span class="hint-line"><span data-hint="arrange"></span></span>
             </p>
           </div>
         </section>
@@ -326,8 +315,7 @@
               <button class="op-btn" data-op="*">×</button><button class="op-btn" data-op="/">÷</button>
             </div>
             <button data-role="main-btn" onclick="handleMainAction()"></button>
-            <button type="button" data-role="plan-continue-btn" onclick="continueAiPlan(event)" class="hidden"></button>
-            <button type="button" data-role="guide-back-btn" onclick="backTutorial()" class="guide-back" hidden>‹</button>
+            <button type="button" data-role="plan-continue-btn" onclick="continueAiPlan()" class="hidden"></button>
             <button data-role="giveup-btn" onclick="giveUp()"></button>
             <button data-role="pass-btn" onclick="passTurn()" class="hidden"></button>
           </div>
@@ -343,17 +331,24 @@
       </div>
       <div id="black-hand" class="hand-grid"></div>
     </section>
+    <aside id="tutorial-panel" class="tutorial-panel" hidden>
+      <div id="tutorial-copy" class="tutorial-copy" aria-live="polite" aria-atomic="true"></div>
+      <div id="tutorial-controls" class="tutorial-controls" hidden>
+        <button type="button" id="tutorial-back" onclick="backTutorial()" hidden>‹</button>
+        <button type="button" id="tutorial-next" onclick="continueTutorial(event)" aria-describedby="tutorial-copy"></button>
+      </div>
+      <button type="button" id="tutorial-close" class="tutorial-close" onclick="closeTutorialReview()" hidden>×</button>
+    </aside>
   </main>
 
   <!-- Entry and rules stay outside the rotating tabletop. -->
-  <div id="welcome-modal" class="game-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="welcome-title" aria-describedby="welcome-detail">
+  <div id="welcome-modal" class="game-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
     <div class="dialog-card welcome-card">
       <div class="dialog-heading">
         <h3 id="welcome-title"></h3>
         <button type="button" class="dialog-close" onclick="closeGameDialog()" data-dialog-close aria-label="關閉">×</button>
       </div>
       <div class="welcome-body">
-        <p id="welcome-detail"></p>
         <button type="button" class="dialog-primary" id="welcome-start" onclick="startTutorial()"></button>
         <button type="button" class="dialog-secondary" id="welcome-rules" onclick="toggleRules(true)"></button>
         <label class="welcome-preference"><input type="checkbox" id="welcome-dont-show" onchange="setWelcomePreference(this.checked)"><span id="welcome-hide-label"></span></label>
@@ -378,7 +373,6 @@
       </div>
       <div class="dialog-actions">
         <button type="button" id="rules-start-tutorial" class="dialog-secondary" onclick="startTutorial()"></button>
-        <button type="button" id="rules-step-help" class="dialog-secondary" onclick="requestTutorialHelp()" hidden></button>
         <button type="button" id="rules-skip-tutorial" class="dialog-secondary" onclick="endTutorial(); closeGameDialog()" hidden></button>
         <button type="button" onclick="toggleRules(false)" class="dialog-primary" id="modal-close-btn"></button>
       </div>
@@ -403,7 +397,7 @@
    <script src="rule-modes.js"></script>
   <script src="../shared/flow-guide.js?v=2"></script>
   <script src="../shared/guide-spotlight.js?v=5"></script>
-  <script src="tutorial.js?v=9"></script>
+  <script src="tutorial.js?v=10"></script>
   <script src="../shared/card-motion.js?v=2"></script>
   <script src="../shared/equation-witness.js?v=1"></script>
   <script>
@@ -427,7 +421,7 @@
     let guideEventSerial = 0;
     let tutorialSpotlight = null;
     let tutorialGate = null;
-    let completedLesson = false;
+    let tutorialReview = false;
     let currentDialog = null;
     let dialogOpener = null;
     const dialogWaiters = new Set();
@@ -512,21 +506,19 @@
       const session = tutorialSession;
       if (event.type === 'selection.changed') { session.rejected = false; session.notice = null; }
       if (event.type === 'limit.reached') session.notice = event.area;
-      if (event.type === 'turn.completed') { session.help = false; session.rejected = false; session.notice = null; }
+      if (event.type === 'turn.completed') { session.rejected = false; session.notice = null; }
       const result = FlowGuide.advanceGuide(session.state, MathDuelTutorial.definition,
         { id: `${gameSession.id}:event:${++guideEventSerial}`, ...event },
-        { game, help: session.help, rejected: session.rejected, notice: session.notice });
+        { game, rejected: session.rejected, notice: session.notice });
       session.state = result.state;
       session.view = result.view;
       result.effects.forEach(effect => {
         if (effect.type === 'release') finishTutorialGate(effect.proceed);
       });
       if (session.state.status === 'completed') {
-        completedLesson = game.state === 'GAMEOVER' && game.winner === 'BLACK' && gameSession.action === 5;
-        if (completedLesson) {
-          tutorialPreferences = { ...tutorialPreferences, completed: true };
-          MathDuelTutorial.writePreferences(tutorialStorage(), tutorialPreferences);
-        }
+        tutorialReview = true;
+        tutorialPreferences = { ...tutorialPreferences, completed: true };
+        MathDuelTutorial.writePreferences(tutorialStorage(), tutorialPreferences);
         tutorialSession = null;
       }
     }
@@ -540,6 +532,13 @@
     }
 
     function endTutorial() { stopTutorial('skip'); }
+
+    function closeTutorialReview() {
+      tutorialReview = false;
+      renderTutorial();
+      const nextTarget = document.querySelector('#black-actions .op-btn:not(:disabled)') || document.querySelector('.utility-rules');
+      nextTarget.focus({ preventScroll: true });
+    }
 
     function cancelGameWork() {
       stopTutorial('cancel', false);
@@ -562,7 +561,7 @@
       cancelGameWork();
       game = nextGame;
       gameSession = { id: ++sessionSerial, action: 0, activeAction: null };
-      completedLesson = false;
+      tutorialReview = false;
       clearGameMotion();
       closeUtilityMenus();
       resetAiWorker();
@@ -573,28 +572,19 @@
         game.selections.center.length || game.selections.operator || (tutorialSession && tutorialSession.state.stepIndex > 0));
       if (hasProgress && !alreadyConfirmed && !(await askConfirm(t('tutorial_restart_confirm')))) return;
       replaceGame(createInitialState('AI_EASY', MathDuelRuleModes.RULE_MODE.CLASSIC, 'WHITE'));
-      tutorialSession = { state: FlowGuide.createGuideState(MathDuelTutorial.definition), view: null, help: false, rejected: false };
+      tutorialSession = { state: FlowGuide.createGuideState(MathDuelTutorial.definition), view: null, rejected: false };
       emitGuideEvent({ type: 'start' });
       saveState();
       closeGameDialog();
       render();
-    }
-
-    function requestTutorialHelp() {
-      if (tutorialSession) {
-        tutorialSession.help = true;
-        tutorialSession.notice = null;
-        emitGuideEvent({ type: 'view.changed' });
-      }
-      if (currentDialog) closeGameDialog();
-      render();
+      waitForTutorial('opening');
     }
 
     function backTutorial() {
       if (!tutorialSession?.state.checkpoint || currentDialog) return;
       emitGuideEvent({ type: 'back' });
       render();
-      document.querySelector('#black-actions [data-role="plan-continue-btn"]').focus({ preventScroll: true });
+      document.getElementById('tutorial-next').focus({ preventScroll: true });
     }
 
     function waitForTutorial(key) {
@@ -603,14 +593,27 @@
         tutorialGate = { key, game, resolve };
         emitGuideEvent({ type: 'checkpoint', key });
         saveState();
-        render();
-        if (!currentDialog) document.querySelector('#black-actions [data-role="plan-continue-btn"]').focus({ preventScroll: true });
+        renderTutorial();
+        if (!currentDialog) document.getElementById('tutorial-next').focus({ preventScroll: true });
       });
+    }
+
+    function continueTutorial(event) {
+      if (!tutorialGate || currentDialog || event.detail > 1 || event.repeat) return;
+      const handoff = tutorialSession.state.stepIndex === 4;
+      emitGuideEvent({ type: 'continue' });
+      if (handoff && !tutorialGate) emitGuideEvent({ type: 'handoff' });
+      render();
+      if (!tutorialGate) {
+        const nextTarget = handoff
+          ? document.querySelector('#black-actions .op-btn:not(:disabled)')
+          : document.querySelector('button[data-tutorial-focus]:not(:disabled)');
+        nextTarget?.focus({ preventScroll: true });
+      }
     }
 
     function refreshDialogText() {
       document.getElementById('welcome-title').textContent = t('welcome_title');
-      document.getElementById('welcome-detail').textContent = t('welcome_detail');
       document.getElementById('welcome-start').textContent = t('tutorial_start');
       document.getElementById('welcome-rules').textContent = t('welcome_rules');
       document.getElementById('welcome-play').textContent = t('tutorial_skip');
@@ -622,9 +625,7 @@
       });
       document.getElementById('modal-close-btn').textContent = t('close');
       document.getElementById('rules-start-tutorial').textContent = t('tutorial_replay');
-      document.getElementById('rules-step-help').textContent = t('tutorial_help');
       document.getElementById('rules-skip-tutorial').textContent = t('tutorial_exit');
-      document.getElementById('rules-step-help').hidden = !tutorialSession;
       document.getElementById('rules-skip-tutorial').hidden = !tutorialSession;
       document.querySelectorAll('[data-dialog-close]').forEach(button => button.setAttribute('aria-label', t('close')));
     }
@@ -728,10 +729,8 @@
       });
     }
 
-    function continueAiPlan(event) {
-      // A double-click should not skip the next explanation. Ordinary taps stay immediate.
-      if (tutorialGate && (currentDialog || event?.detail > 1 || event?.repeat)) return;
-      if (tutorialGate) { emitGuideEvent({ type: 'continue' }); render(); return; }
+    function continueAiPlan() {
+      if (tutorialGate || currentDialog) return;
       finishAiPlanWait(true);
     }
 
@@ -799,8 +798,7 @@
     async function resetGame(force = false) {
       if (force && !(await askConfirm(t('confirm_reset')))) return;
       if (tutorialSession) { startTutorial(true); return; }
-      // Keep the learner's seat for the first ordinary game after the lesson.
-      replaceGame(createInitialState(game.mode, game.ruleMode, completedLesson ? game.aiSide : null));
+      replaceGame(createInitialState(game.mode, game.ruleMode));
       saveState(); render();
       checkAITurn();
     }
@@ -1122,11 +1120,6 @@
        if (game.state === 'ANIMATING' || game.uiBusy) return;
        if (game.state === 'DISCARDING') {
          if (game.discardSelections.length !== 2) return showNotice(t('discard_err'));
-         if (tutorialSession && !MathDuelTutorial.matchesTask(tutorialSession.state.stepIndex, game, 'keep')) {
-           tutorialSession.rejected = true;
-           emitGuideEvent({ type: 'task.rejected' });
-           render(); return;
-         }
          playDiscardMove();
          return;
        }
@@ -1180,7 +1173,23 @@
       }
       if (game.state === 'GAMEOVER') { emitGuideEvent({ type: 'game.over', actor: turnJustEnded }); stopTutorial('cancel', false); }
       saveState(); render();
+      if (tutorialSession?.state.stepIndex === 2) waitForTutorial('before-play');
+      if (tutorialSession?.state.stepIndex === 4) {
+        const flipped = game.lastMove.centerCards.some(card => card.id === 'b6');
+        waitForTutorial(flipped ? 'handoff-flip' : 'handoff');
+      }
       checkAITurn();
+    }
+
+    async function revealTutorialMove(move, lesson, plannedGame, checkpoint) {
+      if (tutorialSession === lesson) await waitForTutorial(checkpoint);
+      if (game !== plannedGame) return;
+      if (tutorialSession === lesson) {
+        await revealAiMove(move);
+      } else {
+        aiRequestPending = false;
+        checkAITurn();
+      }
     }
 
     function checkAITurn() {
@@ -1223,15 +1232,14 @@
         aiRequestPending = true;
         if (tutorialSession) {
           const lesson = tutorialSession;
-          const move = MathDuelTutorial.createAiMove(lesson.state.stepIndex, game, checkEquation);
+          const step = lesson.state.stepIndex;
+          const move = MathDuelTutorial.createAiMove(step, game, checkEquation);
           if (move) {
-            scheduleGameTask(() => {
-              if (tutorialSession === lesson) revealAiMove(move);
-              else { aiRequestPending = false; checkAITurn(); }
-            }, 350);
+            const plannedGame = game;
+            const checkpoint = step === 1 ? 'before-plan' : 'before-plan-flip';
+            revealTutorialMove(move, lesson, plannedGame, checkpoint);
             return;
           }
-          stopTutorial('skip', false);
         }
         if (game.aiMoveInfo) { resumeAiPlan(game); return; }
         const difficulty = game.mode === 'AI_GRAND' ? 'grand' : game.mode === 'AI_HARD' ? 'hard' : 'easy';
@@ -1304,8 +1312,11 @@
     }
 
     async function resumeAiPlan(plannedGame) {
-      if (tutorialSession) {
-        if (!(await waitForTutorial('before-exchange'))) return;
+      const step = tutorialSession?.state.stepIndex;
+      const checkpoint = step === 1 ? 'before-exchange'
+        : step === 3 && MathDuelTutorial.isFlipBranch(game) ? 'before-exchange-flip' : null;
+      if (checkpoint) {
+        if (!(await waitForTutorial(checkpoint))) return;
       } else if (!CardMotion.prefersReducedMotion(document) && !(await waitForAiPlan(1100))) return;
       if (game !== plannedGame || !(await waitForGameDialog(plannedGame)) || game !== plannedGame) return;
       handleMainAction();
@@ -1726,14 +1737,13 @@
 
     function updatePlayerTurnStatuses() {
       [['WHITE', 'white-turn-status'], ['BLACK', 'black-turn-status']].forEach(([side, id]) => {
-        if (side === 'BLACK' && (tutorialSession || completedLesson)) return;
         const status = document.getElementById(id);
         if (!status) return;
         const isCurrent = game.state !== 'GAMEOVER' && game.turn === side;
         status.innerText = getPlayerTurnStatus(side);
         status.className = `player-turn-status ${isCurrent ? 'is-current' : ''}`;
         const hint = document.getElementById(`${side.toLowerCase()}-play-hint`);
-        const showHint = game.state === 'PLAYING' && game.turn === side && !isAITurn();
+        const showHint = !tutorialSession && game.state === 'PLAYING' && game.turn === side && !isAITurn();
         hint.classList.toggle('is-visible', showHint);
         hint.setAttribute('aria-hidden', String(!showHint));
         // Master AI only: once its search proves the outcome, the second hint line tells the player.
@@ -2023,137 +2033,92 @@
 
     function renderTutorial() {
       const active = Boolean(tutorialSession);
-      document.body.classList.toggle('is-tutorial', active);
-      document.body.classList.toggle('is-lesson-complete', completedLesson);
-      document.querySelectorAll('[data-tutorial-focus]').forEach(element => element.removeAttribute('data-tutorial-focus'));
-      document.querySelectorAll('.action-zone').forEach(zone => zone.classList.remove('is-guide-control'));
-      document.querySelectorAll('[data-role="guide-back-btn"]').forEach(button => { button.hidden = true; });
-      document.querySelectorAll('.is-guide-help').forEach(button => { button.classList.remove('is-guide-help'); button.removeAttribute('aria-label'); button.title = ''; });
-      document.querySelectorAll('[data-guide-action]').forEach(button => { button.removeAttribute('data-guide-action'); button.removeAttribute('aria-label'); button.title = ''; });
-      const hint = document.getElementById('black-play-hint');
-      hint.classList.toggle('is-guidance', active || completedLesson);
-      document.getElementById('mode-select').value = game.mode;
-      document.getElementById('rule-mode-select').value = game.ruleMode;
-      refreshDialogText();
-      const helpButton = document.querySelector('.utility-rules');
-      helpButton.setAttribute('aria-label', t(active ? 'tutorial_menu' : 'rules_title'));
-      helpButton.title = t(active ? 'tutorial_menu' : 'rules_title');
-      const resetButton = document.querySelector('.utility-reset');
-      const resetLabel = active ? t('tutorial_retry') : (LANG === 'zh' ? '重新開始' : 'Restart');
-      resetButton.setAttribute('aria-label', resetLabel);
-      resetButton.title = resetLabel;
-      if (!active) {
-        tutorialSpotlight?.clear();
-        document.body.removeAttribute('data-tutorial-step');
-        document.body.removeAttribute('data-tutorial-checkpoint');
-        if (!completedLesson) { document.body.removeAttribute('data-tutorial-phase'); return; }
-      } else {
-        document.querySelector('[data-role="utility-mode"] [data-role="utility-label"]').textContent = t('tutorial_practice');
-        document.body.dataset.tutorialStep = `move-${tutorialSession.state.stepIndex + 1}`;
-        const checkpoint = tutorialSession.state.checkpoint;
-        if (checkpoint) document.body.dataset.tutorialCheckpoint = `${checkpoint.key}:${checkpoint.index}`;
-        else document.body.removeAttribute('data-tutorial-checkpoint');
-      }
-      const guidance = completedLesson ? { hint: 'complete', detail: 'completeDetail', hintKind: 'result', detailKind: 'description', focus: [{ area: 'hand-area', side: 'BLACK' }], mode: 'observe' }
-        : tutorialSession.state.checkpoint ? tutorialSession.view
-        : MathDuelTutorial.getGuidance(tutorialSession.state.stepIndex, { game, help: tutorialSession.help, rejected: tutorialSession.rejected, notice: tutorialSession.notice });
-      const phase = completedLesson ? 'complete' : game.state === 'ANIMATING' || (game.state === 'DISCARDING' && game.uiBusy) ? 'resolving' :
-        isAITurn() ? 'watch' : game.state === 'DISCARDING' ? 'keep' : 'play';
-      document.body.dataset.tutorialPhase = phase;
-      const status = document.getElementById('black-turn-status');
-      if (status.textContent !== t(`tutorial_status_${phase}`)) status.textContent = t(`tutorial_status_${phase}`);
-      status.className = 'player-turn-status is-current';
-      const progress = document.getElementById('black-score');
-      const progressText = `${completedLesson ? 5 : guidance.actionNumber || tutorialSession.state.stepIndex + 1}/5`;
-      if (progress.textContent !== progressText) progress.textContent = progressText;
-      progress.classList.remove('hidden');
-      hint.classList.add('is-visible');
-      hint.setAttribute('aria-hidden', 'false');
-      for (const [part, key] of [['select', 'hint'], ['arrange', 'detail']]) {
-        const line = hint.querySelector(`[data-hint="${part}"]`);
-        const text = MathDuelTutorial.text(guidance[key], LANG, guidance.values);
-        if (line.textContent !== text) line.textContent = text;
-        const category = hint.querySelector(`[data-hint-label="${part}"]`);
-        const label = MathDuelTutorial.label(guidance[`${key}Kind`], LANG);
-        if (category.textContent !== label) category.textContent = label;
-        category.dataset.kind = guidance[`${key}Kind`] || '';
-      }
-      const targets = [];
-      const context = game.aiMoveInfo || game.movePreview || game.selections.hand.length || game.selections.center.length
-        ? [getEquationZone(game.turn)?.querySelector('.play-stage-grid')] : [];
-      context.push(document.querySelector('#black-area .player-area-header'));
-      function resolveTarget(target) {
-        const elements = [];
-        const side = target.side.toLowerCase();
-        const mark = element => { if (element) elements.push(element); };
-        if (target.area === 'hand') target.cardIds.forEach(id => mark(findCardIn(`#${side}-hand`, id)));
-        if (target.area === 'hand-area') mark(document.getElementById(`${side}-hand`));
-        if (target.area === 'center') target.cardIds.forEach(id => mark(findCardIn('#center-cards', id)));
-        if (target.area === 'center-area') mark(document.getElementById('center-cards'));
-        if (target.area === 'operator') mark(document.querySelector(`#${side}-actions [data-op="${target.operator}"]`));
-        if (target.area === 'send') mark(document.querySelector(`#${side}-actions [data-role="main-btn"]`));
-        if (target.area === 'equation' && game.turn === target.side) mark(getEquationZone(target.side).querySelector('.play-stage-grid'));
-        if (target.area.startsWith('equation-') && game.turn === target.side) {
-          const role = target.area === 'equation-hand' ? 'stage-hand-cards' : 'stage-center-cards';
-          target.cardIds.forEach(id => mark(findCardIn(`#${side}-equation [data-role="${role}"]`, id)));
-        }
-        return elements;
-      }
-      guidance.focus.forEach(target => {
-        resolveTarget(target).forEach(element => {
-          element.setAttribute('data-tutorial-focus', target.area);
-          targets.push(element);
+      const panel = document.getElementById('tutorial-panel');
+      const checkpoint = tutorialSession?.state.checkpoint;
+      const guidance = checkpoint ? tutorialSession.view : tutorialSession &&
+        MathDuelTutorial.definition.steps[tutorialSession.state.stepIndex].view({
+          game, rejected: tutorialSession.rejected, notice: tutorialSession.notice
         });
-      });
-      (guidance.context || []).forEach(target => context.push(...resolveTarget(target)));
-      let nextAction = null;
+      const lines = guidance?.lines || [];
+      const visible = active || tutorialReview;
+      document.body.classList.toggle('is-tutorial', active);
+      document.body.classList.toggle('is-tutorial-review', tutorialReview);
+      for (const region of document.querySelectorAll('#game-board > section')) region.inert = Boolean(tutorialGate);
+      document.querySelectorAll('[data-tutorial-focus]').forEach(element => element.removeAttribute('data-tutorial-focus'));
+
       if (active) {
-        document.querySelectorAll('[data-role="plan-continue-btn"]').forEach(button => { button.classList.add('hidden'); });
-        if (tutorialGate) {
-          const actions = document.getElementById('black-actions');
-          actions.classList.add('is-guide-control');
-          const button = actions.querySelector('[data-role="plan-continue-btn"]');
-          actions.querySelectorAll('[data-role="operator-group"], [data-role="main-btn"], [data-role="giveup-btn"], [data-role="pass-btn"]').forEach(control => control.classList.add('hidden'));
-          button.className = 'guide-next';
-          const label = t('tutorial_continue');
-          button.textContent = label;
-          button.title = label;
-          button.setAttribute('aria-label', label);
-          button.setAttribute('aria-describedby', 'black-play-hint');
-          button.setAttribute('data-tutorial-focus', 'continue');
-          button.disabled = false;
-          nextAction = button;
-          const back = actions.querySelector('[data-role="guide-back-btn"]');
-          back.hidden = tutorialSession.state.checkpoint.index === 0;
-          back.disabled = back.hidden;
-          back.setAttribute('aria-label', t('tutorial_back'));
-          back.title = t('tutorial_back');
-          if (!back.hidden) context.push(back);
-        } else if (tutorialSession.state.stepIndex === 4 && game.state === 'PLAYING') {
-          const help = document.querySelector('#black-actions [data-role="giveup-btn"]');
-          help.classList.add('is-guide-help');
-          help.textContent = t('tutorial_help');
-          help.setAttribute('aria-label', t('tutorial_help'));
-          help.title = t('tutorial_help');
-          help.onclick = requestTutorialHelp;
-          context.push(help);
+        document.body.dataset.tutorialStep = `move-${tutorialSession.state.stepIndex + 1}`;
+        if (checkpoint) document.body.dataset.tutorialCheckpoint = `${checkpoint.key}:${checkpoint.index}`;
+      } else {
+        document.body.removeAttribute('data-tutorial-step');
+      }
+      if (!checkpoint) document.body.removeAttribute('data-tutorial-checkpoint');
+
+      const helpButton = document.querySelector('.utility-rules');
+      helpButton.title = t(active ? 'tutorial_menu' : 'rules_title');
+      helpButton.setAttribute('aria-label', helpButton.title);
+      const resetButton = document.querySelector('.utility-reset');
+      resetButton.title = active ? t('tutorial_retry') : (LANG === 'zh' ? '重新開始' : 'Restart');
+      resetButton.setAttribute('aria-label', resetButton.title);
+      const modeButton = document.querySelector('[data-role="utility-mode"] [data-role="utility-label"]');
+      if (active) modeButton.textContent = t('tutorial_practice');
+
+      panel.hidden = !visible;
+      if (!visible) { tutorialSpotlight?.clear(); return; }
+      panel.dataset.mode = tutorialReview ? 'review' : guidance?.mode || 'observe';
+      const copy = document.getElementById('tutorial-copy');
+      const copyKey = `${LANG}:${tutorialReview ? 'review' : lines.join(',')}`;
+      if (copy.dataset.lines !== copyKey) {
+        copy.dataset.lines = copyKey;
+        const makeLine = (key, tag = 'p') => {
+          const line = document.createElement(tag);
+          line.dataset.line = key;
+          line.textContent = MathDuelTutorial.text(key, LANG);
+          return line;
+        };
+        if (tutorialReview) {
+          const { intro, heading, conditions } = MathDuelTutorial.lessonReview;
+          const list = document.createElement('ul');
+          list.append(...conditions.map(key => makeLine(key, 'li')));
+          copy.replaceChildren(makeLine(intro), makeLine(heading), list);
+        } else {
+          copy.replaceChildren(...lines.map(key => makeLine(key)));
         }
       }
-      if (completedLesson) {
-        const actions = document.getElementById('black-actions');
-        actions.classList.add('is-guide-control');
-        const button = actions.querySelector('[data-role="main-btn"]');
-        button.className = 'guide-next';
-        button.textContent = t('tutorial_play');
-        button.dataset.guideAction = 'finish';
-        button.setAttribute('aria-label', t('tutorial_play'));
-        button.setAttribute('aria-describedby', 'black-play-hint');
-        button.setAttribute('data-tutorial-focus', 'finish');
-        nextAction = button;
-      }
-      if ((active || completedLesson) && !currentDialog) {
-        tutorialSpotlight?.update({ hint, targets, context, action: nextAction, mode: guidance.mode, avoid: [...document.querySelectorAll('.utility-rail .table-icon')] });
-      }
+      const next = document.getElementById('tutorial-next');
+      const back = document.getElementById('tutorial-back');
+      const close = document.getElementById('tutorial-close');
+      document.getElementById('tutorial-controls').hidden = !checkpoint;
+      next.textContent = t(tutorialSession?.state.stepIndex === 4 ? 'tutorial_play' : 'tutorial_continue');
+      back.hidden = !checkpoint?.index;
+      back.setAttribute('aria-label', t('tutorial_back'));
+      close.hidden = !tutorialReview;
+      close.setAttribute('aria-label', t('close'));
+
+      if (!active || currentDialog) { tutorialSpotlight?.clear(); return; }
+      const targets = guidance.targets.flatMap(({ area, side, cardIds, operator }) => {
+        const seat = side.toLowerCase();
+        if (area === 'hand') return cardIds.map(id => findCardIn(`#${seat}-hand`, id));
+        if (area === 'hand-area') return [document.getElementById(`${seat}-hand`)];
+        if (area === 'center') return cardIds.map(id => findCardIn('#center-cards', id));
+        if (area === 'center-area') return [document.getElementById('center-cards')];
+        if (area === 'operator') return [document.querySelector(`#${seat}-actions [data-op="${operator}"]`)];
+        if (area === 'send') return [document.querySelector(`#${seat}-actions [data-role="main-btn"]`)];
+        if (area === 'equation') return [getEquationZone(side).querySelector('.play-stage-grid')];
+        const role = area === 'equation-hand' ? 'stage-hand-cards' : 'stage-center-cards';
+        return cardIds.map(id => findCardIn(`#${seat}-equation [data-role="${role}"]`, id));
+      }).filter(Boolean);
+      targets.forEach(element => element.setAttribute('data-tutorial-focus', guidance.mode));
+      tutorialSpotlight?.update({
+        hint: panel,
+        targets,
+        context: game.state === 'DISCARDING' ? [document.getElementById('center-cards')]
+          : game.selections.hand.length || game.selections.center.length
+            ? [getEquationZone(game.turn).querySelector('.play-stage-grid')] : [],
+        action: checkpoint ? next : null,
+        mode: guidance.mode,
+        avoid: [...document.querySelectorAll('.utility-rail .table-icon')]
+      });
     }
 
     function renderHistory() {
@@ -2240,7 +2205,7 @@
       if (!event.target.closest('.utility-menu, [aria-haspopup="menu"]')) closeUtilityMenus();
     });
     document.addEventListener('keydown', event => {
-      if (event.repeat && event.target.closest('[data-role="plan-continue-btn"], [data-role="guide-back-btn"]')) { event.preventDefault(); return; }
+      if (event.repeat && event.target.closest('[data-role="plan-continue-btn"], #tutorial-next, #tutorial-back')) { event.preventDefault(); return; }
       if (event.key === 'Escape') {
         if (currentDialog) closeGameDialog();
         closeUtilityMenus();
