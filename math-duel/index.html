@@ -11,7 +11,7 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%231e293b'/%3E%3C/svg%3E">
   <meta name="theme-color" content="#1e293b">
   <link rel="stylesheet" href="../shared/guide-spotlight.css?v=5">
-  <link rel="stylesheet" href="tabletop.css?v=2.11.0">
+  <link rel="stylesheet" href="tabletop.css?v=2.12.0">
 </head>
 
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans selection:bg-blue-200">
@@ -331,15 +331,15 @@
       </div>
       <div id="black-hand" class="hand-grid"></div>
     </section>
-    <aside id="tutorial-panel" class="tutorial-panel" hidden>
-      <div id="tutorial-copy" class="tutorial-copy" aria-live="polite" aria-atomic="true"></div>
-      <div id="tutorial-controls" class="tutorial-controls" hidden>
-        <button type="button" id="tutorial-back" onclick="backTutorial()" hidden>‹</button>
-        <button type="button" id="tutorial-next" onclick="continueTutorial(event)" aria-describedby="tutorial-copy"></button>
-      </div>
-      <button type="button" id="tutorial-close" class="tutorial-close" onclick="closeTutorialReview()" hidden>×</button>
-    </aside>
   </main>
+  <aside id="tutorial-panel" class="tutorial-panel" hidden>
+    <div id="tutorial-copy" class="tutorial-copy" aria-live="polite" aria-atomic="true"></div>
+    <div id="tutorial-controls" class="tutorial-controls" hidden>
+      <button type="button" id="tutorial-back" onclick="backTutorial()" hidden>‹</button>
+      <button type="button" id="tutorial-next" onclick="continueTutorial(event)" aria-describedby="tutorial-copy"></button>
+    </div>
+    <button type="button" id="tutorial-close" class="tutorial-close" onclick="closeTutorialReview()" hidden>×</button>
+  </aside>
 
   <!-- Entry and rules stay outside the rotating tabletop. -->
   <div id="welcome-modal" class="game-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
@@ -397,7 +397,7 @@
    <script src="rule-modes.js"></script>
   <script src="../shared/flow-guide.js?v=2"></script>
   <script src="../shared/guide-spotlight.js?v=5"></script>
-  <script src="tutorial.js?v=10"></script>
+  <script src="tutorial.js?v=11"></script>
   <script src="../shared/card-motion.js?v=2"></script>
   <script src="../shared/equation-witness.js?v=1"></script>
   <script>
@@ -637,7 +637,7 @@
       closeUtilityMenus();
       refreshDialogText();
       document.querySelectorAll('.game-dialog').forEach(modal => modal.classList.toggle('hidden', modal.id !== id));
-      document.querySelectorAll('#game-board, .utility-rail, .utility-menu').forEach(element => { element.inert = true; });
+      document.querySelectorAll('#game-board, #tutorial-panel, .utility-rail, .utility-menu').forEach(element => { element.inert = true; });
       const modal = document.getElementById(id);
       (modal.querySelector('[data-autofocus]') || modal.querySelector('#welcome-start') || modal.querySelector('[data-dialog-close]')).focus();
     }
@@ -660,7 +660,7 @@
       }
       currentDialog = null;
       document.querySelectorAll('.game-dialog').forEach(modal => modal.classList.add('hidden'));
-      document.querySelectorAll('#game-board, .utility-rail, .utility-menu').forEach(element => { element.inert = false; });
+      document.querySelectorAll('#game-board, #tutorial-panel, .utility-rail, .utility-menu').forEach(element => { element.inert = false; });
       const opener = dialogOpener;
       dialogOpener = null;
       if (opener?.isConnected && !opener.closest('.hidden') && opener !== document.body) opener.focus();
@@ -2040,7 +2040,7 @@
           game, rejected: tutorialSession.rejected, notice: tutorialSession.notice
         });
       const lines = guidance?.lines || [];
-      const visible = active || tutorialReview;
+      const visible = lines.length > 0 || tutorialReview;
       document.body.classList.toggle('is-tutorial', active);
       document.body.classList.toggle('is-tutorial-review', tutorialReview);
       for (const region of document.querySelectorAll('#game-board > section')) region.inert = Boolean(tutorialGate);
@@ -2095,8 +2095,8 @@
       close.hidden = !tutorialReview;
       close.setAttribute('aria-label', t('close'));
 
-      if (!active || currentDialog) { tutorialSpotlight?.clear(); return; }
-      const targets = guidance.targets.flatMap(({ area, side, cardIds, operator }) => {
+      if (currentDialog) { tutorialSpotlight?.clear(); return; }
+      const resolveTarget = ({ area, side, cardIds, operator }) => {
         const seat = side.toLowerCase();
         if (area === 'hand') return cardIds.map(id => findCardIn(`#${seat}-hand`, id));
         if (area === 'hand-area') return [document.getElementById(`${seat}-hand`)];
@@ -2107,7 +2107,13 @@
         if (area === 'equation') return [getEquationZone(side).querySelector('.play-stage-grid')];
         const role = area === 'equation-hand' ? 'stage-hand-cards' : 'stage-center-cards';
         return cardIds.map(id => findCardIn(`#${seat}-equation [data-role="${role}"]`, id));
-      }).filter(Boolean);
+      };
+      const targets = guidance?.targets.flatMap(resolveTarget).filter(Boolean) || [];
+      const utility = [...document.querySelectorAll('.utility-rail .table-icon')];
+      const anchor = tutorialReview ? [modeButton.closest('button')]
+        : guidance.anchor ? resolveTarget(guidance.anchor) : targets;
+      positionTutorialPrompt(panel, anchor, targets, utility);
+      if (!active) { tutorialSpotlight?.clear(); return; }
       targets.forEach(element => element.setAttribute('data-tutorial-focus', guidance.mode));
       tutorialSpotlight?.update({
         hint: panel,
@@ -2117,8 +2123,43 @@
             ? [getEquationZone(game.turn).querySelector('.play-stage-grid')] : [],
         action: checkpoint ? next : null,
         mode: guidance.mode,
-        avoid: [...document.querySelectorAll('.utility-rail .table-icon')]
+        avoid: utility
       });
+    }
+
+    function positionTutorialPrompt(panel, anchorElements, targets, utility) {
+      const occupiedParts = elements => elements.flatMap(element => {
+        if (!element) return [];
+        if (element.matches('.hand-grid, #center-cards')) return [...element.querySelectorAll('[data-card-id]')];
+        if (element.matches('.play-stage-grid')) return [...element.querySelectorAll('[data-card-id], .operand-divider, .play-stage-operator')];
+        return [element];
+      });
+      const rectangles = elements => Array.from(elements).flatMap(element => {
+        if (!element?.getClientRects().length || getComputedStyle(element).visibility === 'hidden') return [];
+        const rect = element.getBoundingClientRect();
+        return rect.width && rect.height ? [rect] : [];
+      });
+      const anchors = rectangles(occupiedParts(anchorElements));
+      const anchor = anchors.length ? {
+        left: Math.min(...anchors.map(rect => rect.left)),
+        top: Math.min(...anchors.map(rect => rect.top)),
+        right: Math.max(...anchors.map(rect => rect.right)),
+        bottom: Math.max(...anchors.map(rect => rect.bottom))
+      } : document.getElementById('center-cards').getBoundingClientRect();
+      const interactive = !tutorialGate && game.turn === 'BLACK';
+      const controls = interactive ? document.querySelectorAll('.action-zone.is-active button:not(:disabled)') : [];
+      const playableCards = interactive
+        ? document.querySelectorAll('#black-hand [data-card-id], #center-cards [data-card-id], #black-equation [data-card-id]')
+        : [];
+      const protectedElements = new Set([...occupiedParts(targets), ...utility, ...controls, ...playableCards]);
+      const otherCards = [...document.querySelectorAll('#game-board [data-card-id]')].filter(card => !protectedElements.has(card));
+      const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
+      const position = MathDuelTutorial.placePrompt(panel.getBoundingClientRect(), viewport, anchor,
+        rectangles(protectedElements), rectangles(otherCards));
+      panel.style.left = `${position.left}px`;
+      panel.style.top = `${position.top}px`;
+      panel.style.setProperty('--pointer-offset', `${position.offset || 0}px`);
+      panel.dataset.point = position.side || '';
     }
 
     function renderHistory() {
@@ -2222,7 +2263,12 @@
       syncUtilityRailPosition();
       closeUtilityMenus();
       if (!window.matchMedia(DESKTOP_TABLETOP_QUERY).matches) cancelDesktopTurnSwap();
+      if (tutorialSession || tutorialReview) renderTutorial();
     });
+    const tutorialPanel = document.getElementById('tutorial-panel');
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => { if (!tutorialPanel.hidden) renderTutorial(); }).observe(tutorialPanel);
+    }
     window.addEventListener('pagehide', () => { cancelGameWork(); game = { ...game }; });
     window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
     document.querySelectorAll('.game-dialog').forEach(modal => {

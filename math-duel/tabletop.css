@@ -360,34 +360,50 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 }
 
 .tutorial-panel {
-  --cue: #936012;
-  grid-row: 4;
-  position: relative;
+  --cue: #ffcb70;
+  --prompt-surface: #332517;
+  position: fixed;
+  z-index: 1010;
+  width: max-content;
+  max-width: min(352px, calc(100vw - 20px));
+  max-height: calc(100dvh - 16px);
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
   min-height: 0;
-  padding: 9px 12px;
-  border: 1px solid #ded5c3;
+  padding: 6px 9px;
+  border: 1px solid var(--cue);
   border-inline-start: 4px solid var(--cue);
   border-radius: 10px;
-  background: #fffaf0;
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.38;
+  background: var(--prompt-surface);
+  box-shadow: 0 4px 14px #121d2c55;
+  color: #fffdf7;
+  font-size: 13px;
+  line-height: 1.34;
 }
 .tutorial-panel[hidden], .tutorial-panel [hidden] { display: none; }
 .tutorial-panel[data-mode="observe"], .tutorial-panel[data-mode="review"] {
-  --cue: #326c62;
-  border-color: #c9ddd4;
-  border-inline-start-color: var(--cue);
-  background: #f5fbf7;
+  --cue: #a0e0ce;
+  --prompt-surface: #193b37;
 }
+.tutorial-panel[data-point]:not([data-point=""])::before {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: solid var(--cue);
+  border-width: 0 1px 1px 0;
+  background: inherit;
+  content: "";
+  pointer-events: none;
+}
+.tutorial-panel[data-point="bottom"]::before { bottom: -5px; left: calc(var(--pointer-offset) - 4px); transform: rotate(45deg); }
+.tutorial-panel[data-point="top"]::before { top: -5px; left: calc(var(--pointer-offset) - 4px); transform: rotate(225deg); }
+.tutorial-panel[data-point="left"]::before { left: -7px; top: calc(var(--pointer-offset) - 4px); transform: rotate(135deg); }
+.tutorial-panel[data-point="right"]::before { right: -5px; top: calc(var(--pointer-offset) - 4px); transform: rotate(-45deg); }
 .tutorial-copy { min-height: 0; overflow: auto; overflow-wrap: anywhere; }
 .tutorial-copy p { margin: 0; }
-.tutorial-copy p + p { margin-top: 4px; }
+.tutorial-copy p + p { margin-top: 2px; }
 .tutorial-copy :is([data-line="waysToWin"], [data-line="winConditions"], [data-line="lastRule"]) { font-weight: 700; }
 .tutorial-copy :is([data-line="firstEquation"], [data-line="division"], [data-line="flippedEquation"]) {
   color: var(--cue);
@@ -397,19 +413,19 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 .tutorial-panel[data-mode="review"] { padding-inline-end: 38px; }
 .tutorial-copy ul { margin: 2px 0 0; padding-inline-start: 1.25em; list-style: disc; }
 .tutorial-copy li::marker { color: var(--cue); }
-.tutorial-controls { display: flex; justify-content: flex-end; gap: 6px; }
+.tutorial-controls { flex: 0 0 auto; display: flex; justify-content: flex-end; gap: 6px; }
 .tutorial-panel button {
   min-height: 30px;
   padding: 3px 11px;
   border: 1px solid var(--cue);
   border-radius: 6px;
-  background: #fff;
+  background: var(--prompt-surface);
   color: var(--cue);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
-.tutorial-panel #tutorial-next { background: var(--cue); color: #fff; }
+.tutorial-panel #tutorial-next { background: var(--cue); color: var(--prompt-surface); }
 .tutorial-panel .tutorial-close { position: absolute; top: 7px; right: 7px; min-width: 27px; min-height: 27px; padding: 0; font-size: 20px; line-height: 1; }
 body.is-tutorial .guide-spotlight-shade { fill-opacity: .18; }
 body.is-tutorial .guide-spotlight[data-mode="observe"] .guide-spotlight-ring { stroke: #57a992; }
@@ -418,29 +434,17 @@ body:is(.is-tutorial, .is-tutorial-review) .equation-content { grid-template-row
 body:is(.is-tutorial, .is-tutorial-review) .play-hint { display: none; }
 .is-tutorial-review [data-role="utility-mode"] { border-color: #326c62; }
 
-@media (orientation: portrait) {
-  body:is(.is-tutorial, .is-tutorial-review) #game-board {
-    grid-template-rows: minmax(70px, 1fr) minmax(212px, 2.6fr) minmax(70px, 1fr) minmax(116px, auto);
-  }
-}
-@media (max-height: 520px) and (orientation: portrait) {
-  body:is(.is-tutorial, .is-tutorial-review) #game-board {
-    grid-template-rows: minmax(50px, 1fr) minmax(194px, 2.6fr) minmax(50px, 1fr) minmax(106px, auto);
-  }
-  .tutorial-panel { font-size: 13px; }
-}
 @media (orientation: landscape) {
-  body:is(.is-tutorial, .is-tutorial-review) #game-board {
-    width: min(calc(100% - 96px), var(--desktop-board-width, 920px));
-    max-width: none;
-    padding-inline: 0;
-    grid-template-columns: minmax(0, 1fr) clamp(168px, 25vw, 290px);
-  }
-  body:is(.is-tutorial, .is-tutorial-review) #game-board > section { grid-column: 1; }
-  body:is(.is-tutorial, .is-tutorial-review) #center-area { grid-template-columns: auto minmax(0, 1fr); }
-  body:is(.is-tutorial, .is-tutorial-review) #ui-center-label { position: static; transform: none; pointer-events: none; }
-  .tutorial-panel { grid-area: 1 / 2 / 4; align-self: center; max-height: 100%; }
+  .tutorial-panel { max-width: min(260px, calc(100vw - 20px)); }
 }
-@media (max-height: 420px) and (orientation: landscape) {
-  .tutorial-panel { font-size: 13px; }
+@media (max-height: 520px) {
+  .tutorial-panel { font-size: 12px; }
+  .tutorial-panel:not([data-mode="review"]) .tutorial-copy p { display: inline; }
+  .tutorial-panel:not([data-mode="review"]) .tutorial-copy p + p::before { content: " "; }
+  .tutorial-panel:not([data-mode="review"]) .tutorial-copy [data-line="waysToWin"],
+  .tutorial-panel:not([data-mode="review"]) .tutorial-copy [data-line="lastRule"] { display: block; }
+  .tutorial-panel button:not(.tutorial-close) { min-height: 26px; }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  .tutorial-panel { max-width: calc(100vw - 68px); }
 }

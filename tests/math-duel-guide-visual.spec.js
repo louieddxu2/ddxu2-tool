@@ -10,14 +10,20 @@ async function expectReadable(page) {
     const panel = document.querySelector('#tutorial-panel');
     const copy = document.querySelector('#tutorial-copy');
     const rect = panel.getBoundingClientRect();
-    const cards = [...document.querySelectorAll('#black-hand [data-card-id]')].map(card => card.getBoundingClientRect());
+    const protectedElements = [
+      ...document.querySelectorAll('#game-board [data-card-id], [data-tutorial-focus]:not(.hand-grid, #center-cards, .play-stage-grid), .utility-rail .table-icon'),
+      ...(!tutorialGate ? document.querySelectorAll('.action-zone.is-active button:not(:disabled)') : [])
+    ];
+    const protectedBoxes = protectedElements.filter(element => element.getClientRects().length)
+      .map(element => element.getBoundingClientRect());
     return {
       onScreen: rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
       textFits: copy.scrollWidth <= copy.clientWidth + 1 && copy.scrollHeight <= copy.clientHeight + 1,
-      cardsUncovered: cards.every(card => card.bottom <= rect.top || card.right <= rect.left)
+      targetsUncovered: protectedBoxes.every(box =>
+        box.bottom <= rect.top || box.top >= rect.bottom || box.right <= rect.left || box.left >= rect.right)
     };
   });
-  expect(geometry).toEqual({ onScreen: true, textFits: true, cardsUncovered: true });
+  expect(geometry).toEqual({ onScreen: true, textFits: true, targetsUncovered: true });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -49,6 +55,8 @@ test('moves the action highlight from hand cards to operator, field and send', a
   await expect(b1).toHaveAttribute('data-tutorial-focus', 'tap');
   await expect(b8).toHaveAttribute('data-tutorial-focus', 'tap');
   await expect(spotlight(page)).toHaveAttribute('data-target-count', '2');
+  const handPrompt = await panel(page).boundingBox();
+  await expectReadable(page);
   await b1.click();
   await expect(spotlight(page)).toHaveAttribute('data-target-count', '1');
   await b8.click();
@@ -57,10 +65,23 @@ test('moves the action highlight from hand cards to operator, field and send', a
   await plus.click();
   const center = page.locator('#center-cards [data-card-id="w9"]');
   await expect(center).toHaveAttribute('data-tutorial-focus', 'tap');
+  const fieldPrompt = await panel(page).boundingBox();
+  expect(Math.hypot(fieldPrompt.x - handPrompt.x, fieldPrompt.y - handPrompt.y)).toBeGreaterThan(24);
   await center.click();
   await expect(page.locator('#black-actions [data-role="main-btn"]')).toHaveAttribute('data-tutorial-focus', 'tap');
   await expectReadable(page);
   expect(await spotlight(page).evaluate(element => getComputedStyle(element).pointerEvents)).toBe('none');
+});
+
+test('keeps the three tabletop regions the same size and position with or without dialogue', async ({ page }) => {
+  const regionBounds = () => page.locator('#white-area, #table-area, #black-area').evaluateAll(regions =>
+    regions.map(region => region.getBoundingClientRect().toJSON()));
+  const withPrompt = await regionBounds();
+  await expect(panel(page)).toHaveCSS('position', 'fixed');
+  await page.locator('.utility-rules').click();
+  await page.locator('#rules-skip-tutorial').click();
+  await expect(panel(page)).toBeHidden();
+  expect(await regionBounds()).toEqual(withPrompt);
 });
 
 test('clears its visual cues while rules are open and restores them on close', async ({ page }) => {

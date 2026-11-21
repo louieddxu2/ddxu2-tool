@@ -110,8 +110,8 @@
 
   const focus = (area, side = 'BLACK', cardIds = [], operator) => ({ area, side, cardIds, operator });
   const cards = (area, cardIds, side) => focus(area, side, cardIds);
-  const frame = (lines, targets = [], mode = 'tap') => ({ lines, targets, mode });
-  const observe = (lines, targets) => frame(lines, targets, 'observe');
+  const frame = (lines, targets = [], mode = 'tap', anchor = targets[0]) => ({ lines, targets, mode, anchor });
+  const observe = (lines, targets = [], anchor) => frame(lines, targets, 'observe', anchor);
   const blackEquation = focus('equation');
   const whiteEquation = focus('equation', 'WHITE');
   const field = focus('center-area');
@@ -196,8 +196,8 @@
     if (notice === 'hand') return frame(['handFull'], [cards('equation-hand', selection.hand)]);
     if (notice === 'target') return frame(['targetFull'], [cards('equation-target', selection.center)]);
     if (matchesTask(index, game)) {
-      return first ? frame(['firstEquation', 'send'], [send])
-        : frame(['divisionReady', 'twoOperands', 'cardCount', 'send'], [send]);
+      const lines = first ? ['firstEquation', 'send'] : ['divisionReady', 'twoOperands', 'cardCount', 'send'];
+      return frame(lines, [send], 'tap', blackEquation);
     }
     if (missingHand.length) return frame(first ? ['start', 'firstHand'] : division, [cards('hand', missingHand)]);
     if (selection.operator !== action.op) {
@@ -227,7 +227,7 @@
     id: 'math-duel-live-handoff',
     steps: [
       moveStep(0, snapshot => playGuidance(0, snapshot), {
-        opening: [observe(['welcome', 'setup'], [hand, focus('hand-area', 'WHITE'), field])]
+        opening: [observe(['welcome', 'setup'], [hand, focus('hand-area', 'WHITE'), field], field)]
       }),
       moveStep(1, firstOpponentGuidance, {
         'before-plan': [firstTrade],
@@ -237,8 +237,8 @@
       moveStep(2, snapshot => playGuidance(2, snapshot), {
         'before-play': [
           observe(['opponentHistory', 'yourTurn'], [whiteEquation]),
-          observe(['waysToWin', 'noMoves']),
-          observe(['waysToWin', 'noMoves', 'allOpposite'], [hand])
+          observe(['waysToWin', 'noMoves'], [], field),
+          observe(['waysToWin', 'noMoves', 'allOpposite'], [hand], field)
         ],
         'before-keep': [observe(['divisionTrade'], [cards('hand', ['w2']), field])]
       }),
@@ -257,6 +257,57 @@
     ]
   };
 
+  function placePrompt(size, viewport, anchor, obstacles, otherCards) {
+    const edge = 8;
+    const gaps = [10, 2, 0];
+    const { width, height } = size;
+    const centerX = (anchor.left + anchor.right) / 2;
+    const centerY = (anchor.top + anchor.bottom) / 2;
+    const clamp = (value, limit) => Math.max(edge, Math.min(value, limit - edge));
+    const protectedAreas = [anchor, ...obstacles];
+    const nearby = [...protectedAreas, ...otherCards];
+    const columns = new Set([edge, viewport.width - width - edge, centerX - width / 2,
+      ...nearby.flatMap(rect => gaps.flatMap(gap => [rect.left - width - gap, rect.right + gap]))]
+      .map(x => clamp(x, viewport.width - width)));
+    const rows = new Set([edge, viewport.height - height - edge, centerY - height / 2,
+      ...nearby.flatMap(rect => gaps.flatMap(gap => [rect.top - height - gap, rect.bottom + gap]))]
+      .map(y => clamp(y, viewport.height - height)));
+    let best = null;
+    let bestScore = Infinity;
+    for (const left of columns) {
+      for (const top of rows) {
+        const right = left + width;
+        const bottom = top + height;
+        const overlappingArea = (area, rect) => area +
+          Math.max(0, Math.min(right, rect.right) - Math.max(left, rect.left)) *
+          Math.max(0, Math.min(bottom, rect.bottom) - Math.max(top, rect.top));
+        const distanceX = Math.max(0, left - anchor.right, anchor.left - right);
+        const distanceY = Math.max(0, top - anchor.bottom, anchor.top - bottom);
+        const alignX = Math.abs(left + width / 2 - centerX);
+        const alignY = Math.abs(top + height / 2 - centerY);
+        const distance = Math.hypot(distanceX, distanceY);
+        const score = protectedAreas.reduce(overlappingArea, 0) * 100 +
+          otherCards.reduce(overlappingArea, 0) * 2 +
+          distance + (alignX + alignY) * .18 + (distance < 6 ? 14 : 0);
+        if (score < bestScore) {
+          best = { left, top, right, bottom };
+          bestScore = score;
+        }
+      }
+    }
+    const { left, top, right, bottom } = best;
+    const margin = 14;
+    if (centerX >= left + margin && centerX <= right - margin) {
+      if (anchor.top - bottom >= 5) return { left, top, side: 'bottom', offset: centerX - left };
+      if (top - anchor.bottom >= 5) return { left, top, side: 'top', offset: centerX - left };
+    }
+    if (centerY >= top + margin && centerY <= bottom - margin) {
+      if (anchor.left - right >= 5) return { left, top, side: 'right', offset: centerY - top };
+      if (left - anchor.right >= 5) return { left, top, side: 'left', offset: centerY - top };
+    }
+    return { left, top };
+  }
+
   function readPreferences(storage) {
     try {
       const saved = JSON.parse(storage?.getItem(STORAGE_KEY) || 'null');
@@ -269,7 +320,7 @@
   }
 
   global.MathDuelTutorial = Object.freeze({
-    STORAGE_KEY, definition, lessonReview, isExpectedBoard, isFlipBranch, matchesTask, createAiMove,
+    STORAGE_KEY, definition, lessonReview, isExpectedBoard, isFlipBranch, matchesTask, createAiMove, placePrompt,
     readPreferences, writePreferences, shouldOffer: preferences => !preferences.dontShow && !preferences.completed,
     text: (key, language) => (COPY[language] || COPY.zh)[key]
   });
