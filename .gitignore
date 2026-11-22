@@ -15,3 +15,6 @@ playwright/.cache/
 
 # Agent metadata
 .agents/
+
+# Local delivery wizard import data
+/delivery-wizard/_seed/DO_NOT_COMMIT__import_testdata_2026-04-04.json
