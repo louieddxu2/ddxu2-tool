@@ -11,7 +11,7 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%231e293b'/%3E%3C/svg%3E">
   <meta name="theme-color" content="#1e293b">
   <link rel="stylesheet" href="../shared/guide-spotlight.css?v=6">
-  <link rel="stylesheet" href="tabletop.css?v=2.12.4">
+  <link rel="stylesheet" href="tabletop.css?v=2.12.5">
 </head>
 
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans selection:bg-blue-200">
@@ -91,7 +91,13 @@
         last_turn_white: '白方上回',
         last_turn_black: '黑方上回',
         game_over: '遊戲結束！',
-        win_suffix: ' 獲得勝利！',
+        win_suffix: '獲勝！',
+        result_win: '你贏了！',
+        result_loss: 'AI 獲勝',
+        result_color_match: '手牌全是對手的顏色',
+        result_ai_stuck: 'AI 已無法組成算式',
+        result_you_stuck: '你已無法組成算式',
+        result_side_stuck: '已無法組成算式',
         play_again: '再玩一局',
         ai_thinking_btn: 'AI 決定中...',
         giveup_confirm: '確定無法湊出算式嗎？對手將直接獲勝！',
@@ -103,7 +109,7 @@
         rules_title: '遊戲規則',
         rules_init: '【初始設定】黑方起手 1～9，白方起手 1～8，場中央放白 9。',
         rules_action: '【行動規則】每回合選 2～4 張手牌、一個運算符號和 1～2 張中央牌；中央牌組成目標數字。算式答案必須等於目標數字才能交換；出牌留在中央，目標牌回到手牌。',
-        rules_limit: '【場地限制】場中央超過兩張牌時，當前玩家必須選兩張保留。其餘牌移出遊戲。',
+        rules_limit: '【場地限制】場中央超過兩張牌時，選兩張保留，其餘移出遊戲。若換牌後已獲勝，系統會直接保留兩張。',
         rules_special: '【數字位數】算式中的每個數最多兩位；兩位數要用兩張牌組成。6 和 9 可以翻面互換。',
         rules_win: '【獲勝條件】在回合結束時，自己的手牌全部變成對手顏色，或對手無法組成有效算式時，你就獲勝。',
         close: '關閉',
@@ -165,7 +171,13 @@
         last_turn_white: 'White Last',
         last_turn_black: 'Black Last',
         game_over: 'Game Over!',
-        win_suffix: ' Wins!',
+        win_suffix: ' wins!',
+        result_win: 'You win!',
+        result_loss: 'AI wins',
+        result_color_match: 'All hand cards match the opponent’s color',
+        result_ai_stuck: 'AI has no valid equation',
+        result_you_stuck: 'You have no valid equation',
+        result_side_stuck: ' has no valid equation',
         play_again: 'Play Again',
         ai_thinking_btn: 'AI deciding...',
         giveup_confirm: 'Are you sure? Opponent will win immediately!',
@@ -177,7 +189,7 @@
         rules_title: 'Game Rules',
         rules_init: '[Initial setup] Black starts with 1–9, White with 1–8, and White 9 goes in the center.',
         rules_action: '[Turn] Choose 2–4 hand cards, one operator, and 1–2 center cards; the center cards make the target number. The equation answer must match it to trade; played cards stay in the center and target cards return to your hand.',
-        rules_limit: '[Center limit] If more than two cards are in the center, keep two. Remove the rest from the game.',
+        rules_limit: '[Center limit] If more than two cards are in the center, keep two and remove the rest. When the trade wins the game, two cards are kept automatically.',
         rules_special: '[Number length] Each number in the equation can have at most two digits; a two-digit number uses two cards. 6 and 9 can be flipped.',
         rules_win: '[Victory] At the end of a turn, win if every card in your hand has become the opponent’s color, or if your opponent cannot form a valid equation.',
         close: 'Close',
@@ -234,6 +246,7 @@
   <div id="game-meta" class="game-meta">
       <div id="status-banner"
         class="bg-blue-100 text-blue-800 text-center font-bold shadow-sm border border-blue-200"></div>
+      <div id="game-result-announcement" role="status"></div>
       <div id="race2-scoreboard"
         class="hidden bg-emerald-50 text-emerald-800 text-center font-bold border border-emerald-200"></div>
       <div id="history-area" class="hidden"></div>
@@ -254,6 +267,7 @@
       <div id="table-surface">
         <section id="white-actions" class="table-zone action-zone" data-side="WHITE">
           <div class="action-content">
+            <div class="match-result" hidden><strong class="match-result-title"></strong><span class="match-result-detail"></span></div>
             <div class="operator-group" data-role="operator-group" aria-label="operators">
               <button class="op-btn" data-op="+">+</button><button class="op-btn" data-op="-">−</button>
               <button class="op-btn" data-op="*">×</button><button class="op-btn" data-op="/">÷</button>
@@ -310,6 +324,7 @@
 
         <section id="black-actions" class="table-zone action-zone" data-side="BLACK">
           <div class="action-content">
+            <div class="match-result" hidden><strong class="match-result-title"></strong><span class="match-result-detail"></span></div>
             <div class="operator-group" data-role="operator-group" aria-label="operators">
               <button class="op-btn" data-op="+">+</button><button class="op-btn" data-op="-">−</button>
               <button class="op-btn" data-op="*">×</button><button class="op-btn" data-op="/">÷</button>
@@ -394,7 +409,7 @@
     </div>
   </div>
 
-   <script src="rule-modes.js"></script>
+   <script src="rule-modes.js?v=2"></script>
   <script src="../shared/flow-guide.js?v=2"></script>
   <script src="../shared/guide-spotlight.js?v=6"></script>
   <script src="tutorial.js?v=14"></script>
@@ -1114,6 +1129,7 @@
 
        if (game !== movingGame) return;
        game.movePreview = null;
+       if (finishWinningExchange()) return;
        if (game.center.length > 2) {
          game.uiBusy = false;
          game.state = 'DISCARDING';
@@ -1159,6 +1175,14 @@
        playCardMove(hCards, cCards, op, eqResult);
      }
 
+    function finishWinningExchange() {
+      if (!MathDuelRuleModes.wouldWinByColorMatch(game, game.turn)) return false;
+      game.center = game.center.slice(0, 2);
+      game.discardSelections = [];
+      endTurn();
+      return true;
+    }
+
     function endTurn() {
       game.uiBusy = false;
       const turnJustEnded = game.turn;
@@ -1167,20 +1191,16 @@
       aiRequestPending = false;
       workerAwaitingReply = false;
       if (isRace2Mode()) {
-        const ended = MathDuelRuleModes.applyColorMatchPoint(game, turnJustEnded);
-        if (!ended) {
-          game.turn = game.turn === 'BLACK' ? 'WHITE' : 'BLACK';
-          game.state = 'PLAYING';
-        }
+        MathDuelRuleModes.applyColorMatchPoint(game, turnJustEnded);
+      } else if (MathDuelRuleModes.hasOppositeColorHand(game, turnJustEnded)) {
+        game.winner = turnJustEnded;
+        game.state = 'GAMEOVER';
+      }
+      if (game.state === 'GAMEOVER') {
+        game.endReason = 'color-match';
       } else {
-        const activeHand = game.turn === 'BLACK' ? game.blackHand : game.whiteHand;
-        const targetColor = game.turn === 'BLACK' ? 'w' : 'b';
-        if (activeHand.length > 0 && activeHand.every(c => c.color === targetColor)) {
-          game.winner = game.turn; game.state = 'GAMEOVER';
-        } else {
-          game.turn = game.turn === 'BLACK' ? 'WHITE' : 'BLACK';
-          game.state = 'PLAYING';
-        }
+        game.turn = turnJustEnded === 'BLACK' ? 'WHITE' : 'BLACK';
+        game.state = 'PLAYING';
       }
       if (completedAction) {
         gameSession.action = completedAction.number;
@@ -1231,18 +1251,14 @@
           scheduleGameTask(() => checkAITurn(), 200);
           return;
         }
+        const stuckSide = game.turn;
         scheduleGameTask(() => {
-          const winner = game.turn === 'BLACK' ? 'WHITE' : 'BLACK';
-          // Name the stuck side by who controls it, not by colour: the human may play either colour.
-          const sideName = game.turn === 'BLACK' ? (LANG === 'zh' ? '黑方' : 'Black') : (LANG === 'zh' ? '白方' : 'White');
-          const msg = !game.mode.startsWith('AI')
-            ? (LANG === 'zh' ? `${sideName}已無路可走！` : `${sideName} has no moves left!`)
-            : isAITurn() ? (LANG === 'zh' ? 'AI 已無路可走！' : 'AI has no moves left!') : (LANG === 'zh' ? '你已無路可走！' : 'No moves left!');
-          game.winner = winner;
+          if (game.state !== 'PLAYING' || game.turn !== stuckSide) return;
+          game.winner = stuckSide === 'BLACK' ? 'WHITE' : 'BLACK';
           game.state = 'GAMEOVER';
+          game.endReason = 'no-moves';
           stopTutorial('cancel', false);
           saveState(); render();
-          showNotice(msg, { title: t('game_over') });
         }, 300);
         return;
       }
@@ -1791,6 +1807,22 @@
       return forecast.aiMovesLeft > 0 ? t('ai_forecast_win').replace('{n}', forecast.aiMovesLeft) : t('ai_forecast_win_now');
     }
 
+    function getGameResult() {
+      const vsAI = game.mode.startsWith('AI');
+      const sideName = side => side === 'BLACK'
+        ? (LANG === 'zh' ? '黑方' : 'Black')
+        : (LANG === 'zh' ? '白方' : 'White');
+      const lost = vsAI && game.winner === game.aiSide;
+      const title = vsAI ? t(lost ? 'result_loss' : 'result_win') : sideName(game.winner) + t('win_suffix');
+      let detail = '';
+      if (game.endReason === 'color-match') {
+        detail = t('result_color_match');
+      } else if (game.endReason === 'no-moves') {
+        detail = vsAI ? t(lost ? 'result_you_stuck' : 'result_ai_stuck') : sideName(game.turn) + t('result_side_stuck');
+      }
+      return { title, detail, tone: lost ? 'loss' : 'win' };
+    }
+
     function render() {
       syncViewOrientation();
       document.body.dataset.gameState = game.state;
@@ -1925,6 +1957,13 @@
 
       const sb = document.getElementById('status-banner');
       const actionZones = [...document.querySelectorAll('.action-zone')];
+      const result = game.state === 'GAMEOVER' ? getGameResult() : null;
+      const board = document.getElementById('game-board');
+      board.dataset.winner = result ? game.winner : '';
+      board.dataset.resultTone = result?.tone || '';
+      const announcement = document.getElementById('game-result-announcement');
+      const announcedResult = [result?.title, result?.detail].filter(Boolean).join(' ');
+      if (announcement.textContent !== announcedResult) announcement.textContent = announcedResult;
       // After the game the controls (play again) belong to the human vs AI, whoever moved last.
       const controlSide = game.state === 'GAMEOVER' && game.mode.startsWith('AI')
         ? (game.playerColor === 'w' ? 'WHITE' : 'BLACK')
@@ -1938,22 +1977,23 @@
       if (!mb || !pc || !gb || !passBtn || !og) return;
       actionZones.forEach(zone => {
         zone.classList.toggle('is-active', zone === activeActions);
+        const showResult = result && zone === activeActions;
+        zone.classList.toggle('is-result', Boolean(showResult));
+        const message = zone.querySelector('.match-result');
+        message.hidden = !showResult;
+        if (showResult) {
+          message.querySelector('.match-result-title').textContent = result.title;
+          message.querySelector('.match-result-detail').textContent = result.detail;
+        }
         zone.querySelectorAll('[data-role="main-btn"], [data-role="plan-continue-btn"], [data-role="giveup-btn"], [data-role="pass-btn"]').forEach(button => {
           button.disabled = zone !== activeActions;
         });
       });
       mb.disabled = false;
       pc.classList.add('hidden');
-       if (game.state === 'GAMEOVER') {
-         let winnerName;
-        if (game.mode.startsWith('AI')) {
-          if (game.winner === game.aiSide) winnerName = '🤖 AI';
-          else winnerName = (LANG === 'zh' ? '🎉 你' : '🎉 You');
-        } else {
-          winnerName = game.winner === 'BLACK' ? (LANG === 'zh' ? '黑方' : 'Black') : (LANG === 'zh' ? '白方' : 'White');
-        }
+       if (result) {
         sb.className = "bg-amber-100 text-amber-800 p-3 rounded-xl text-center font-bold shadow-sm border border-amber-200";
-        sb.innerHTML = t('game_over') + winnerName + t('win_suffix');
+        sb.textContent = t('game_over') + ' ' + announcedResult;
          mb.innerText = t('play_again'); mb.className = "w-full bg-slate-800 text-white py-3 rounded-xl font-bold shadow-md active:scale-[0.98]";
          mb.disabled = false;
          gb.classList.add('hidden'); og.classList.add('hidden');
@@ -2227,7 +2267,7 @@
         : [];
       const cards = [...document.querySelectorAll('#game-board [data-card-id]')];
       const visiblePieces = summary ? [...cards, ...document.querySelectorAll(
-        '#white-label, #black-label, #ui-center-label, .player-turn-status, ' +
+        '#white-label, #black-label, #ui-center-label, .player-turn-status, .match-result:not([hidden]), ' +
         '.equation-zone.is-working .operand-divider, .equation-zone.is-working .play-stage-operator'
       )] : playableCards;
       const protectedElements = new Set([...occupiedParts(targets), ...utility, ...controls, ...visiblePieces]);
@@ -2357,8 +2397,8 @@
     });
     syncUtilityRailPosition();
     resetAiWorker();
-    render();
-    if (MathDuelTutorial.shouldOffer(tutorialPreferences)) openGameDialog('welcome-modal');
+    if (game.state !== 'DISCARDING' || !finishWinningExchange()) render();
+    if (game.state !== 'GAMEOVER' && MathDuelTutorial.shouldOffer(tutorialPreferences)) openGameDialog('welcome-modal');
     else checkAITurn();
   </script>
 </body>

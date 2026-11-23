@@ -466,6 +466,62 @@ body:is(.is-tutorial, .is-tutorial-review) .equation-content { grid-template-row
 body:is(.is-tutorial, .is-tutorial-review) .play-hint { display: none; }
 body:has(#tutorial-panel[data-mode="review"]:not([hidden])) [data-role="utility-mode"] { border-color: #326c62; }
 
+#game-board[data-result-tone="win"] {
+  --result-paper: #fff4d2;
+  --result-edge: #c89539;
+  --result-ink: #63410e;
+  --result-rim: #c8953940;
+}
+#game-board[data-result-tone="loss"] {
+  --result-paper: #f0f2f6;
+  --result-edge: #9ca8ba;
+  --result-ink: #3c4c63;
+  --result-rim: #687c9e26;
+}
+#game-board[data-winner="BLACK"] #black-area,
+#game-board[data-winner="WHITE"] #white-area {
+  background: var(--result-paper) !important;
+  border-color: var(--result-edge) !important;
+  box-shadow: inset 0 0 0 1px var(--result-edge), 0 0 0 2px var(--result-rim) !important;
+}
+#game-board[data-winner="BLACK"] #black-turn-status,
+#game-board[data-winner="WHITE"] #white-turn-status { color: var(--result-ink); }
+#game-board[data-winner="BLACK"] #black-hand [data-card-id],
+#game-board[data-winner="WHITE"] #white-hand [data-card-id] { opacity: 1; }
+.action-zone.is-result {
+  background: var(--result-paper);
+  box-shadow: inset 0 0 0 1px var(--result-rim);
+}
+body[data-game-state="GAMEOVER"] .action-zone:not(.is-active) .action-content { visibility: hidden; }
+.match-result[hidden] { display: none; }
+.match-result {
+  grid-column: 1 / 3;
+  grid-row: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  color: var(--result-ink);
+  text-align: center;
+}
+.match-result-title { font-size: clamp(20px, 4.5dvh, 34px); font-weight: 800; line-height: 1.05; }
+.match-result-detail { font-size: 11px; line-height: 1.2; }
+.match-result-detail:empty { display: none; }
+.action-zone.is-result [data-role="main-btn"] {
+  height: min(34px, 100%);
+  background: var(--result-ink);
+  color: #fff;
+}
+[data-result-tone="win"] .match-result { animation: match-result-arrive 430ms cubic-bezier(.19, 1, .22, 1) both; }
+@keyframes match-result-arrive {
+  from { opacity: .2; transform: translateY(5px) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  .match-result { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .match-result-title { flex: 0 0 auto; }
+  .match-result-detail { font-size: 10px; }
+}
+
 @media (orientation: landscape) {
   .tutorial-panel { max-width: min(400px, max(260px, 47vw), calc(100vw - 16px)); }
 }

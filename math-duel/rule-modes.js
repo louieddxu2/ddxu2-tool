@@ -45,14 +45,19 @@
     return scorePoint(game, getOpponent(game.turn));
   }
 
+  function hasOppositeColorHand(game, player) {
+    const hand = player === 'BLACK' ? game.blackHand : game.whiteHand;
+    const targetColor = player === 'BLACK' ? 'w' : 'b';
+    return hand.length > 0 && hand.every(card => card.color === targetColor);
+  }
+
+  function wouldWinByColorMatch(game, player) {
+    return hasOppositeColorHand(game, player) &&
+      (!isRace2(game) || game.scores[player] + 1 >= game.winScore);
+  }
+
   function applyColorMatchPoint(game, turnJustEnded) {
-    if (!isRace2(game)) return false;
-    const hand = turnJustEnded === 'BLACK' ? game.blackHand : game.whiteHand;
-    const targetColor = turnJustEnded === 'BLACK' ? 'w' : 'b';
-    if (hand.length > 0 && hand.every(c => c.color === targetColor)) {
-      return scorePoint(game, turnJustEnded);
-    }
-    return false;
+    return isRace2(game) && hasOppositeColorHand(game, turnJustEnded) && scorePoint(game, turnJustEnded);
   }
 
   global.MathDuelRuleModes = {
@@ -60,6 +65,8 @@
     ensureRuleState,
     initRuleState,
     isRace2,
+    hasOppositeColorHand,
+    wouldWinByColorMatch,
     applyPassPoint,
     applyColorMatchPoint
   };

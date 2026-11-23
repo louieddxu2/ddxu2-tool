@@ -4,6 +4,103 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('mathDuelGuide_v2', JSON.stringify({ dontShow: true, completed: false })));
 });
 
+for (const [ruleMode, score, wins] of [['CLASSIC', 0, true], ['RACE2', 1, true], ['RACE2', 0, false]]) {
+  test(`resolves the all-opposite hand in ${ruleMode} with ${score} points before the trade`, async ({ page }, testInfo) => {
+    await page.addInitScript(({ ruleMode, score }) => {
+      localStorage.setItem('mathDuelLang', 'zh');
+      const key = 'mathDuelState_v1.6.2';
+      if (localStorage.getItem(key)) return;
+      const card = (color, val) => ({ id: color + val, color, val });
+      localStorage.setItem(key, JSON.stringify({
+        mode: 'PVP', ruleMode, turn: 'BLACK', state: 'PLAYING', winner: null,
+        scores: { BLACK: score, WHITE: 0 }, winScore: 2,
+        blackHand: [card('b', 1), card('b', 2), card('b', 3), card('w', 4)],
+        whiteHand: [2, 3, 6, 7, 8, 9].map(val => card('w', val)).concat([4, 5, 6, 7, 8, 9].map(val => card('b', val))),
+        center: [card('w', 1), card('w', 5)],
+        selections: { hand: [], center: [], operator: null }, discardSelections: []
+      }));
+    }, { ruleMode, score });
+    await page.goto('/math-duel/');
+    for (const id of ['b1', 'b2', 'b3']) await page.locator(`#black-hand [data-card-id="${id}"]`).click();
+    for (const id of ['w1', 'w5']) await page.locator(`#center-cards [data-card-id="${id}"]`).click();
+    await page.locator('#black-actions [data-op="+"]').click();
+    const action = page.locator('#black-actions [data-role="main-btn"]');
+    await expect(page.locator('#card-motion-layer [data-card-id]')).toHaveCount(0);
+    await page.evaluate(() => {
+      const states = new Set();
+      const track = () => states.add(document.body.dataset.gameState);
+      new MutationObserver(track).observe(document.body, { attributes: true, attributeFilter: ['data-game-state'] });
+      window.visitedMatchStates = states;
+    });
+    await action.click();
+    const result = page.locator('#black-actions .match-result');
+    const center = page.locator('#center-cards [data-card-id]');
+    if (wins) {
+      await expect(result).toContainText('黑方獲勝！');
+      await expect(result).toContainText('手牌全是對手的顏色');
+      await expect(page.locator('#game-board')).toHaveAttribute('data-winner', 'BLACK');
+      await expect(page.locator('#black-hand [data-card-id="w4"]')).toHaveCSS('opacity', '1');
+      await expect(action).toHaveText('再玩一局');
+      expect(await page.evaluate(() => window.visitedMatchStates.has('DISCARDING'))).toBe(false);
+      await expect(center).toHaveCount(2);
+      await expect(page.locator('#black-equation [data-card-id="b3"]')).toBeVisible();
+      if (ruleMode === 'RACE2') await expect(page.locator('#black-score')).toHaveText('黑 2');
+      await page.reload();
+      await expect(result).toBeVisible();
+      await expect(center).toHaveCount(2);
+      if (ruleMode === 'CLASSIC') {
+        await page.screenshot({ path: testInfo.outputPath('color-match-victory.png'), scale: 'css', animations: 'disabled' });
+        await page.evaluate(() => {
+          const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+          saved.state = 'DISCARDING';
+          saved.winner = null;
+          saved.center = saved.lastMove.handCards;
+          delete saved.endReason;
+          localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+        });
+        await page.reload();
+        await expect(result).toBeVisible();
+        await expect(center).toHaveCount(2);
+      }
+      await action.click();
+      await expect(result).toBeHidden();
+      await expect(page.locator('#game-board')).toHaveAttribute('data-winner', '');
+    } else {
+      await expect(action).toHaveText('確認保留 (0/2)');
+      await expect(center).toHaveCount(3);
+      await expect(result).toBeHidden();
+      await center.nth(0).click();
+      await center.nth(1).click();
+      await action.click();
+      await expect(page.locator('#black-score')).toHaveText('黑 1');
+      await expect(page.locator('#white-turn-status')).toHaveClass(/is-current/);
+    }
+  });
+}
+
+for (const stuckSide of ['WHITE', 'BLACK']) {
+  test(`shows the solo result with no valid equation on ${stuckSide}'s turn`, async ({ page }) => {
+    await page.addInitScript(stuckSide => {
+      localStorage.setItem('mathDuelLang', 'zh');
+      localStorage.setItem('mathDuelState_v1.6.2', JSON.stringify({
+        mode: 'AI_EASY', ruleMode: 'CLASSIC', turn: stuckSide, aiSide: 'WHITE', aiColor: 'w', playerColor: 'b',
+        state: 'PLAYING', winner: null,
+        blackHand: [{ id: 'b1', val: 1, color: 'b' }],
+        whiteHand: [{ id: 'w1', val: 1, color: 'w' }],
+        center: [{ id: 'w9', val: 9, color: 'w' }],
+        selections: { hand: [], center: [], operator: null }, discardSelections: []
+      }));
+    }, stuckSide);
+    await page.goto('/math-duel/');
+    const humanWon = stuckSide === 'WHITE';
+    await expect(page.locator('#black-actions .match-result-title')).toHaveText(humanWon ? '你贏了！' : 'AI 獲勝');
+    await expect(page.locator('#black-actions .match-result-detail')).toHaveText(humanWon ? 'AI 已無法組成算式' : '你已無法組成算式');
+    await expect(page.locator('#notice-modal')).toBeHidden();
+    await expect(page.locator('#game-board')).toHaveAttribute('data-result-tone', humanWon ? 'win' : 'loss');
+    await expect(page.locator('#black-actions [data-role="main-btn"]')).toBeEnabled();
+  });
+}
+
 test('keeps the play hint after selections and moves it to the next human player', async ({ page }, testInfo) => {
   await page.addInitScript(() => localStorage.setItem('mathDuelLang', 'zh'));
   await page.goto('/math-duel/index.html');
