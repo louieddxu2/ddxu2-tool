@@ -53,23 +53,28 @@ async function playOpening(page) {
   await expect(cue(page)).toContainText('對手使用1、2組成12');
   await expect(page.locator('#white-equation [data-role="move-preview"]')).toHaveText('12 + 6 = 18');
   await next(page).click();
-  await expect(cue(page)).toHaveText('對手收下黑1、黑8到手上，而白1、2、6進到場中央。');
+  await expect(cue(page).locator('p')).toHaveText([
+    '對手收下黑1、黑8到手上，而白1、2、6進到場中央。',
+    '場中央只能容納2張牌，對手選擇保留白1、白2。'
+  ]);
   expect((await board(page)).center).toEqual(['w1', 'w2', 'w6']);
-  await next(page).click();
-  await expect(cue(page)).toContainText('對手選擇保留白1、白2');
+  await expect(page.locator('.guide-spotlight[data-broad] .guide-spotlight-rings')).toHaveCSS('opacity', '0');
   await next(page).click();
   await expect(cue(page)).toContainText('畫面上方是對手剛才的算式');
   await expect(page.locator('#white-equation .play-stage-grid')).toHaveAttribute('data-tutorial-focus', 'observe');
+  await expect(page.locator('#black-turn-status')).toHaveText('等待中');
   expect((await board(page)).center).toEqual(['w1', 'w2']);
   await next(page).click();
   await expect(cue(page)).toContainText('你的對手無法組成合法的運算');
   await next(page).click();
   await expect(cue(page)).toContainText('獲勝的方式有兩種');
   await expect(cue(page)).toContainText('在你回合結束時，你的手牌都是對方的顏色');
+  await expect(cue(page).locator('ol')).toHaveCSS('list-style-type', 'decimal');
   await page.locator('#tutorial-back').click();
   await expect(cue(page)).not.toContainText('在你回合結束時');
   await next(page).click();
   await next(page).click();
+  await expect(page.locator('#black-turn-status')).toHaveText('輪到你了');
 }
 
 async function playDivision(page) {
@@ -135,11 +140,14 @@ for (const flipped of [true, false]) {
       '勝利條件：'
     ]);
     await expect(cue(page).getByRole('listitem')).toHaveText(['讓對手無法運算。', '運算完後手牌中都是對手的顏色。']);
+    await expect(cue(page).locator('ol')).toHaveCSS('list-style-type', 'decimal');
     await page.screenshot({ path: testInfo.outputPath('handoff.png') });
     expect(await board(page)).toEqual(before);
     expect(await page.evaluate(() => MathDuelTutorial.readPreferences(localStorage).completed)).toBe(true);
     if (flipped) {
       await hand(page, 'b4').click();
+      await expect(page.locator('#card-motion-layer [data-card-id="b4"]')).toBeVisible();
+      await expect(review).toHaveAttribute('data-mode', 'review');
     } else {
       await page.locator('.utility-rules').click();
       await page.locator('#modal-close-btn').click();
@@ -150,6 +158,7 @@ for (const flipped of [true, false]) {
     await expect(cue(page).locator('[data-line]')).toHaveText([
       '勝利條件：', '讓對手無法運算。', '運算完後手牌中都是對手的顏色。'
     ]);
+    await expect(cue(page).locator('ol')).toHaveCSS('list-style-type', 'decimal');
     const closeReview = page.locator('#tutorial-close');
     await expect(closeReview).toBeVisible();
     await expect(closeReview).toHaveCSS('pointer-events', 'auto');
@@ -194,6 +203,38 @@ for (const flipped of [true, false]) {
     expect((await board(page)).session).toBe(session);
   });
 }
+
+test('keeps the old prompt in place until the hand and AI cards arrive', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await start(page);
+  const panel = page.locator('#tutorial-panel');
+  const movingCards = page.locator('#card-motion-layer [data-card-id]');
+  await hand(page, 'b8').click();
+  await expect(page.locator('#card-motion-layer [data-card-id="b8"]')).toBeVisible();
+  await expect(movingCards).toHaveCount(0);
+  const handPrompt = await panel.boundingBox();
+  await hand(page, 'b1').click();
+  await expect(page.locator('#card-motion-layer [data-card-id="b1"]')).toBeVisible();
+  await expect(cue(page).locator('[data-line="firstHand"]')).toBeVisible();
+  expect(await panel.boundingBox()).toEqual(handPrompt);
+  await expect(cue(page).locator('[data-line="firstOperator"]')).toBeVisible();
+  await expect(movingCards).toHaveCount(0);
+
+  await op(page, '+').click();
+  await field(page, 'w9').click();
+  await expect(cue(page).locator('[data-line="send"]')).toBeVisible();
+  await send(page).click();
+  await expect(cue(page).locator('[data-line="opponentTurn"]')).toBeVisible();
+  const exchangePrompt = await panel.boundingBox();
+  await next(page).click();
+  await expect(movingCards).toHaveCount(5);
+  await expect(cue(page).locator('[data-line="opponentTurn"]')).toBeVisible();
+  expect(await panel.boundingBox()).toEqual(exchangePrompt);
+  await expect(next(page)).toBeHidden();
+  await expect(cue(page).locator('[data-line="opponentEquation"]')).toBeVisible();
+  await expect(next(page)).toBeVisible();
+  await expect(movingCards).toHaveCount(0);
+});
 
 test('leaves the opening intact when skipping and offers replay from rules', async ({ page }) => {
   await start(page);

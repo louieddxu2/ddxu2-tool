@@ -10,8 +10,8 @@
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%231e293b'/%3E%3C/svg%3E">
   <meta name="theme-color" content="#1e293b">
-  <link rel="stylesheet" href="../shared/guide-spotlight.css?v=5">
-  <link rel="stylesheet" href="tabletop.css?v=2.12.3">
+  <link rel="stylesheet" href="../shared/guide-spotlight.css?v=6">
+  <link rel="stylesheet" href="tabletop.css?v=2.12.4">
 </head>
 
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans selection:bg-blue-200">
@@ -396,8 +396,8 @@
 
    <script src="rule-modes.js"></script>
   <script src="../shared/flow-guide.js?v=2"></script>
-  <script src="../shared/guide-spotlight.js?v=5"></script>
-  <script src="tutorial.js?v=12"></script>
+  <script src="../shared/guide-spotlight.js?v=6"></script>
+  <script src="tutorial.js?v=13"></script>
   <script src="../shared/card-motion.js?v=2"></script>
   <script src="../shared/equation-witness.js?v=1"></script>
   <script>
@@ -422,6 +422,8 @@
     let tutorialSpotlight = null;
     let tutorialGate = null;
     let tutorialReview = null;
+    let tutorialPlacement = null;
+    const tutorialSelectionsInMotion = new WeakMap();
     let currentDialog = null;
     let dialogOpener = null;
     const dialogWaiters = new Set();
@@ -502,7 +504,7 @@
     }
 
     function emitGuideEvent(event) {
-      if (event.type === 'selection.changed' && tutorialReview === 'review' && !isAITurn()) {
+      if (event.type === 'selection.changed' && tutorialReview === 'review' && !isAITurn() && !tutorialSelectionsInMotion.has(game)) {
         tutorialReview = 'summary';
       }
       if (!tutorialSession) return;
@@ -566,6 +568,7 @@
       gameSession = { id: ++sessionSerial, action: 0, activeAction: null };
       tutorialReview = null;
       clearGameMotion();
+      tutorialPlacement = null;
       closeUtilityMenus();
       resetAiWorker();
     }
@@ -596,7 +599,7 @@
         tutorialGate = { key, game, resolve };
         emitGuideEvent({ type: 'checkpoint', key });
         saveState();
-        renderTutorial();
+        render();
         if (!currentDialog) document.getElementById('tutorial-next').focus({ preventScroll: true });
       });
     }
@@ -606,6 +609,7 @@
       const handoff = tutorialSession.state.stepIndex === 4;
       emitGuideEvent({ type: 'continue' });
       if (handoff && !tutorialGate) emitGuideEvent({ type: 'handoff' });
+      if (!tutorialGate && isAITurn()) return;
       render();
       if (!tutorialGate) {
         const nextTarget = handoff
@@ -899,27 +903,38 @@
        }
 
        let committed = false;
+       const trackTutorial = tutorialSession || tutorialReview === 'review';
+       if (trackTutorial) {
+         tutorialSelectionsInMotion.set(selectingGame, (tutorialSelectionsInMotion.get(selectingGame) || 0) + 1);
+       }
+       const commitSelection = () => {
+         if (game !== selectingGame) return;
+         if (adding) ids.push(id);
+         else ids.splice(idx, 1);
+         committed = true;
+         emitGuideEvent({ type: 'selection.changed' });
+         render();
+       };
         CardMotion.playExchange({
            moves: [{ id }],
            find: cardId => game === selectingGame ? findSelectionCard(cardId, location) : null,
-           commit: () => {
-             if (game !== selectingGame) return;
-             if (adding) ids.push(id);
-             else ids.splice(idx, 1);
-             committed = true;
-             emitGuideEvent({ type: 'selection.changed' });
-             render();
-           },
+           commit: commitSelection,
            options: { duration: 420, stagger: 0 }
          }).catch((error) => {
          if (game !== selectingGame) return;
          console.error('Card selection animation failed:', error);
-         if (!committed) {
-           if (adding) ids.push(id);
-           else ids.splice(idx, 1);
-           emitGuideEvent({ type: 'selection.changed' });
-           render();
+         if (!committed) commitSelection();
+       }).finally(() => {
+         if (!trackTutorial) return;
+         const pending = tutorialSelectionsInMotion.get(selectingGame) - 1;
+         if (pending) {
+           tutorialSelectionsInMotion.set(selectingGame, pending);
+           return;
          }
+         tutorialSelectionsInMotion.delete(selectingGame);
+         if (game !== selectingGame) return;
+         if (committed && tutorialReview === 'review') tutorialReview = 'summary';
+         renderTutorial();
        });
      }
 
@@ -1102,13 +1117,10 @@
        if (game.center.length > 2) {
          game.uiBusy = false;
          game.state = 'DISCARDING';
-         saveState();
-         render();
-         if (tutorialSession && !isAITurn()) {
-           if (!(await waitForTutorial('before-keep')) || game !== movingGame) return;
-         }
+         const checkpoint = waitForTutorial('before-keep');
+         if (!tutorialGate) { saveState(); render(); }
+         if (!(await checkpoint) || game !== movingGame) return;
          if (isAITurn() && game.discardSelections.length === 2) {
-           if (!(await waitForTutorial('before-keep')) || game !== movingGame) return;
            if (!(await waitForGameDialog(movingGame)) || game !== movingGame) return;
            await playDiscardMove();
          }
@@ -1175,12 +1187,16 @@
         emitGuideEvent({ type: 'turn.completed', id: `${completedAction.id}:turn`, actor: turnJustEnded, action: completedAction.number });
       }
       if (game.state === 'GAMEOVER') { emitGuideEvent({ type: 'game.over', actor: turnJustEnded }); stopTutorial('cancel', false); }
-      saveState(); render();
-      if (tutorialSession?.state.stepIndex === 2) waitForTutorial('before-play');
+      if (tutorialSession?.state.stepIndex === 2) {
+        waitForTutorial('before-play');
+        return;
+      }
       if (tutorialSession?.state.stepIndex === 4) {
         const flipped = game.lastMove.centerCards.some(card => card.id === 'b6');
         waitForTutorial(flipped ? 'handoff-flip' : 'handoff');
+        return;
       }
+      saveState(); render();
       checkAITurn();
     }
 
@@ -1320,7 +1336,10 @@
         : step === 3 && MathDuelTutorial.isFlipBranch(game) ? 'before-exchange-flip' : null;
       if (checkpoint) {
         if (!(await waitForTutorial(checkpoint))) return;
-      } else if (!CardMotion.prefersReducedMotion(document) && !(await waitForAiPlan(1100))) return;
+      } else {
+        render();
+        if (!CardMotion.prefersReducedMotion(document) && !(await waitForAiPlan(1100))) return;
+      }
       if (game !== plannedGame || !(await waitForGameDialog(plannedGame)) || game !== plannedGame) return;
       handleMainAction();
     }
@@ -1372,7 +1391,6 @@
       if (game !== plannedGame) return;
       game.uiBusy = false;
       saveState();
-      render();
       await resumeAiPlan(plannedGame);
     }
 
@@ -1715,6 +1733,7 @@
       const isAiMode = game.mode.startsWith('AI');
       const isAiSide = isAiMode && game.aiSide === side;
       const isHumanSide = isAiMode && game.playerColor === (side === 'BLACK' ? 'b' : 'w');
+      if (tutorialGate && isHumanSide && game.turn === side) return t('turn_wait');
 
       if (game.state === 'GAMEOVER') {
         return game.winner === side
@@ -1742,7 +1761,7 @@
       [['WHITE', 'white-turn-status'], ['BLACK', 'black-turn-status']].forEach(([side, id]) => {
         const status = document.getElementById(id);
         if (!status) return;
-        const isCurrent = game.state !== 'GAMEOVER' && game.turn === side;
+        const isCurrent = game.state !== 'GAMEOVER' && game.turn === side && !(tutorialGate && side === 'BLACK');
         status.innerText = getPlayerTurnStatus(side);
         status.className = `player-turn-status ${isCurrent ? 'is-current' : ''}`;
         const hint = document.getElementById(`${side.toLowerCase()}-play-hint`);
@@ -1983,6 +2002,7 @@
           pc.classList.remove('hidden');
         }
       }
+      if (tutorialGate && !isAITurn()) sb.textContent = t('turn_wait');
       actionZones.filter(zone => zone !== activeActions).forEach(zone => {
         ['main-btn', 'plan-continue-btn', 'giveup-btn', 'pass-btn'].forEach(role => {
           const source = activeActions.querySelector(`[data-role="${role}"]`);
@@ -2047,7 +2067,6 @@
       document.body.classList.toggle('is-tutorial', active);
       document.body.classList.toggle('is-tutorial-review', Boolean(tutorialReview));
       for (const region of document.querySelectorAll('#game-board > section')) region.inert = Boolean(tutorialGate);
-      document.querySelectorAll('[data-tutorial-focus]').forEach(element => element.removeAttribute('data-tutorial-focus'));
 
       if (active) {
         document.body.dataset.tutorialStep = `move-${tutorialSession.state.stepIndex + 1}`;
@@ -2066,8 +2085,22 @@
       const modeButton = document.querySelector('[data-role="utility-mode"] [data-role="utility-label"]');
       if (active) modeButton.textContent = t('tutorial_practice');
 
+      const moving = (active && game.uiBusy) ||
+        ((active || tutorialReview === 'review') && tutorialSelectionsInMotion.has(game));
+      panel.toggleAttribute('data-moving', moving);
+      if (moving) {
+        if (currentDialog) tutorialSpotlight?.clear();
+        else tutorialSpotlight?.freeze();
+        return;
+      }
+
+      document.querySelectorAll('[data-tutorial-focus]').forEach(element => element.removeAttribute('data-tutorial-focus'));
       panel.hidden = !visible;
-      if (!visible) { tutorialSpotlight?.clear(); return; }
+      if (!visible) {
+        tutorialPlacement = null;
+        tutorialSpotlight?.clear();
+        return;
+      }
       panel.dataset.mode = tutorialReview || guidance?.mode || 'observe';
       const copy = document.getElementById('tutorial-copy');
       const copyKey = `${LANG}:${tutorialReview || lines.join(',')}`;
@@ -2076,10 +2109,10 @@
         panel.lang = LANG === 'zh' ? 'zh-Hant' : 'en';
         if (tutorialReview) {
           const { intro, heading, conditions } = MathDuelTutorial.lessonReview;
-          const list = document.createElement('ul');
-          list.append(...conditions.map(key => makeTutorialLine(key, 'li')));
           const introduction = tutorialReview === 'review' ? intro.map(key => makeTutorialLine(key)) : [];
-          copy.replaceChildren(...introduction, makeTutorialLine(heading), list);
+          copy.replaceChildren(...introduction, makeTutorialLine(heading), makeVictoryList(conditions));
+        } else if (lines[0] === 'waysToWin') {
+          copy.replaceChildren(makeTutorialLine(lines[0]), makeVictoryList(lines.slice(1)));
         } else {
           copy.replaceChildren(...lines.map(key => makeTutorialLine(key)));
         }
@@ -2111,7 +2144,9 @@
       const utility = [...document.querySelectorAll('.utility-rail .table-icon')];
       const anchor = tutorialReview ? [modeButton.closest('button')]
         : guidance.anchor ? resolveTarget(guidance.anchor) : targets;
-      positionTutorialPrompt(panel, anchor, targets, utility);
+      const { area, side, operator } = guidance?.anchor || {};
+      const placementKey = JSON.stringify([copyKey, area, side, operator, Boolean(checkpoint)]);
+      positionTutorialPrompt(panel, anchor, targets, utility, placementKey);
       if (!active) { tutorialSpotlight?.clear(); return; }
       targets.forEach(element => element.setAttribute('data-tutorial-focus', guidance.mode));
       tutorialSpotlight?.update({
@@ -2122,8 +2157,15 @@
             ? [getEquationZone(game.turn).querySelector('.play-stage-grid')] : [],
         action: checkpoint ? next : null,
         mode: guidance.mode,
+        broad: guidance.broad,
         avoid: utility
       });
+    }
+
+    function makeVictoryList(conditions) {
+      const list = document.createElement('ol');
+      list.append(...conditions.map(key => makeTutorialLine(key, 'li')));
+      return list;
     }
 
     function makeTutorialLine(key, tag = 'p') {
@@ -2151,7 +2193,7 @@
       return line;
     }
 
-    function positionTutorialPrompt(panel, anchorElements, targets, utility) {
+    function positionTutorialPrompt(panel, anchorElements, targets, utility, key) {
       const summary = panel.dataset.mode === 'summary';
       const occupiedParts = elements => elements.flatMap(element => {
         if (!element) return [];
@@ -2188,8 +2230,10 @@
       const protectedElements = new Set([...occupiedParts(targets), ...utility, ...controls, ...visiblePieces]);
       const otherCards = summary ? [] : cards.filter(card => !protectedElements.has(card));
       const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
+      const preferred = tutorialPlacement?.key === key ? tutorialPlacement.position : null;
       const position = MathDuelTutorial.placePrompt(panel.getBoundingClientRect(), viewport, anchor,
-        rectangles(protectedElements), rectangles(otherCards));
+        rectangles(protectedElements), rectangles(otherCards), preferred);
+      tutorialPlacement = { key, position };
       panel.style.left = `${position.left}px`;
       panel.style.top = `${position.top}px`;
       panel.style.setProperty('--pointer-offset', `${position.offset || 0}px`);

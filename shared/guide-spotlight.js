@@ -62,6 +62,8 @@
       if (!targets.length || !hint) { root.hidden = true; return; }
       root.hidden = false;
       root.dataset.mode = current.mode || 'tap';
+      root.toggleAttribute('data-broad', Boolean(current.broad));
+      root.removeAttribute('data-moving');
       root.dataset.targetCount = String(targets.length);
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
       svg.setAttribute('width', width);
@@ -110,7 +112,7 @@
       // Multiple individual rings identify the whole card set; avoid implying that only
       // its first card matters. Observation checkpoints use rings only; the blue Next
       // button is already the action cue, so only live tap targets receive a hand.
-      if (targets.length === 1 && (current.mode || 'tap') === 'tap') appendTapPointer(targetEntries[0].rect);
+      if (!current.broad && targets.length === 1 && (current.mode || 'tap') === 'tap') appendTapPointer(targetEntries[0].rect);
     }
 
     function schedule() {
@@ -122,11 +124,15 @@
     win.visualViewport?.addEventListener('resize', schedule);
     win.visualViewport?.addEventListener('scroll', schedule);
 
-    function clear() {
+    function pauseMeasurement() {
       current = null;
       if (frame !== null) win.cancelAnimationFrame(frame);
       frame = null;
       observer?.disconnect();
+    }
+
+    function clear() {
+      pauseMeasurement();
       root.hidden = true;
       holes.replaceChildren();
       rings.replaceChildren();
@@ -140,6 +146,10 @@
         observer?.disconnect();
         [...new Set([options.hint, options.action, ...(options.targets || []), ...(options.context || [])])].filter(Boolean).forEach(element => observer?.observe(element));
         schedule();
+      },
+      freeze() {
+        pauseMeasurement();
+        root.setAttribute('data-moving', '');
       },
       clear,
       destroy() {

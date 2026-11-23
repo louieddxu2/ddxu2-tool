@@ -426,11 +426,12 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
   line-height: 1.2;
   pointer-events: none;
 }
-.tutorial-copy ul { margin: 2px 0 0; padding-inline-start: 1.25em; list-style: disc; }
-.tutorial-panel[data-mode="summary"] ul { margin-top: 0; }
+.tutorial-copy ol { margin: 2px 0 0; padding-inline-start: 1.25em; list-style: decimal; }
+.tutorial-panel[data-mode="summary"] ol { margin-top: 0; }
 .tutorial-panel[data-mode="summary"] :is([data-line="winConditions"], li:first-child) { padding-inline-end: 26px; }
 .tutorial-copy li::marker { color: var(--cue); }
 .tutorial-controls { flex: 0 0 auto; display: flex; justify-content: flex-end; gap: 6px; }
+.tutorial-panel[data-moving] .tutorial-controls { visibility: hidden; }
 .tutorial-panel button {
   min-height: 30px;
   padding: 3px 11px;
@@ -458,6 +459,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 }
 .tutorial-panel[data-mode="summary"] .tutorial-close:is(:hover, :focus-visible) { background: #e2e9e3; }
 body.is-tutorial .guide-spotlight-shade { fill-opacity: .18; }
+body.is-tutorial .guide-spotlight[data-broad] .guide-spotlight-shade { fill-opacity: .1; }
 body.is-tutorial .guide-spotlight[data-mode="observe"] .guide-spotlight-ring { stroke: #57a992; }
 body[data-tutorial-checkpoint] [data-role="plan-continue-btn"] { visibility: hidden; }
 body:is(.is-tutorial, .is-tutorial-review) .equation-content { grid-template-rows: minmax(0, 1fr); }
