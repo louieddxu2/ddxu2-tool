@@ -39,6 +39,9 @@ test('keeps the full prompt readable in each language and adapts its spotlight t
     await expect(spotlight(page)).toHaveAttribute('data-mode', 'observe');
     await expect(spotlight(page).locator('svg')).toHaveAttribute('viewBox', `0 0 ${viewport.width} ${viewport.height}`);
     await expect(panel(page)).toContainText('白9一開始就在場中央');
+    await expect(panel(page).locator('[data-line="welcome"]')).toHaveJSProperty(
+      'innerText', '歡迎來到Math Duel～\n這是一款兩人對戰的數字運算卡牌遊戲。'
+    );
     await expect(panel(page).locator('[data-line="welcome"] + [data-line="setup"]')).toHaveCSS('display', 'block');
     await expectReadable(page);
     await page.locator('.utility-language').click();

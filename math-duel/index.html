@@ -397,7 +397,7 @@
    <script src="rule-modes.js"></script>
   <script src="../shared/flow-guide.js?v=2"></script>
   <script src="../shared/guide-spotlight.js?v=6"></script>
-  <script src="tutorial.js?v=13"></script>
+  <script src="tutorial.js?v=14"></script>
   <script src="../shared/card-motion.js?v=2"></script>
   <script src="../shared/equation-witness.js?v=1"></script>
   <script>
@@ -2172,23 +2172,26 @@
       const line = document.createElement(tag);
       line.dataset.line = key;
       const text = MathDuelTutorial.text(key, LANG);
-      const clauses = LANG === 'zh' ? text.match(/[^，；。！？]*[，；。！？]|[^，；。！？]+/gu) : [text];
       const equation = /(\d+\s*[+＋−\-×÷]\s*\d+\s*[=＝]\s*\d+)/u;
-      for (const clause of clauses) {
-        if (line.childNodes.length) line.append(document.createElement('wbr'));
-        const phrase = document.createElement('span');
-        phrase.className = 'tutorial-phrase';
-        clause.split(equation).forEach((part, index) => {
-          if (index % 2 === 0) {
-            phrase.append(part);
-          } else {
-            const math = document.createElement('span');
-            math.className = 'tutorial-equation';
-            math.textContent = part;
-            phrase.append(math);
-          }
+      for (const [rowIndex, row] of text.split('\n').entries()) {
+        if (rowIndex) line.append(document.createElement('br'));
+        const clauses = LANG === 'zh' ? row.match(/[^，；。！？]*[，；。！？]|[^，；。！？]+/gu) || [] : [row];
+        clauses.forEach((clause, clauseIndex) => {
+          if (clauseIndex) line.append(document.createElement('wbr'));
+          const phrase = document.createElement('span');
+          phrase.className = 'tutorial-phrase';
+          clause.split(equation).forEach((part, index) => {
+            if (index % 2 === 0) {
+              phrase.append(part);
+            } else {
+              const math = document.createElement('span');
+              math.className = 'tutorial-equation';
+              math.textContent = part;
+              phrase.append(math);
+            }
+          });
+          line.append(phrase);
         });
-        line.append(phrase);
       }
       return line;
     }
