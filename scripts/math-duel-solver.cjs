@@ -229,7 +229,27 @@ if (!isMainThread) {
   return;
 }
 
+// ---- library use: require('./math-duel-solver.cjs').openTable(file) -> { value(B, W, C, turn) } ---------
+// value() answers for the side to move in absolute colours (turn 0 = black): 'win' | 'loss' | 'draw'.
+function openTable(file) {
+  const buf = new Uint8Array(new SharedArrayBuffer(BYTES));
+  const fd = fs.openSync(file, 'r'); let off = 0;
+  while (off < BYTES) off += fs.readSync(fd, buf, off, Math.min(1 << 30, BYTES - off), off);
+  fs.closeSync(fd);
+  const s = createSolver(buf, loadEquation());
+  const NAMES = ['unknown', 'win', 'loss', 'draw'];
+  return {
+    // centre must hold exactly 2 cards (any position after the first move)
+    value(B, W, C, turn) {
+      const me = turn ? mirror(W) : B, opp = turn ? mirror(B) : W, c = turn ? mirror(C) : C;
+      return NAMES[s.getV(s.canonIndex(me, opp, c))];
+    },
+  };
+}
+module.exports = { openTable };
+
 // ---- main -----------------------------------------------------------------------------------------------
+if (require.main === module) {
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : def; };
 const threads = +opt('--threads', Math.max(1, os.cpus().length - 1));
@@ -333,3 +353,4 @@ function validate(count) {
   }
   if (summary) log('layers', JSON.stringify(summary));
 })();
+}
