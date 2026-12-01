@@ -9,6 +9,10 @@
     { side: 'WHITE', hand: ['w4', 'w5'], op: '+', center: ['b6'], keep: ['w4', 'w5'] }
   ];
 
+  const RULE_LINES = new Set([
+    'setup', 'firstTrade', 'twoDigits', 'noMoves', 'allOpposite', 'twoOperands', 'cardCount',
+    'keepLimit', 'flipRule', 'flipWhiteNine', 'stopOpponent', 'swapColors'
+  ]);
   const COPY = {
     zh: {
       welcome: '歡迎來到Math Duel～\n這是一款兩人對戰的數字運算卡牌遊戲。',
@@ -24,7 +28,7 @@
       opponentEquation: '對手使用1、2組成12，再加上一張6，計算出場中央的18。',
       twoDigits: '遊戲中的數字卡都可以組成二位數！',
       opponentTrade: '對手收下黑1、黑8到手上，而白1、2、6進到場中央。',
-      opponentKeep: '場中央只能容納2張牌，對手選擇保留白1、白2。',
+      opponentKeep: ['場中央只能容納2張牌，', '對手選擇保留白1、白2。'],
       opponentHistory: '白6被移出遊戲；畫面上方是對手剛才的算式。',
       yourTurn: '接著就又輪到你了。',
       waysToWin: '遊戲就這樣輪流進行，獲勝的方式有兩種：',
@@ -55,8 +59,8 @@
       undo: '再點出牌區中亮起的牌，取消選取。',
       fixOperator: '請選亮起的運算符號。',
       fixSelection: '請選亮起的牌，完成這一步的算式。',
-      handFull: '手牌最多選四張，再點已選的手牌可取消。',
-      targetFull: '目標最多選兩張，再點已選的目標可取消。',
+      handFull: ['手牌最多選四張，', '再點已選的手牌可取消。'],
+      targetFull: ['目標最多選兩張，', '再點已選的目標可取消。'],
       keepFull: '可以再點已選的場牌取消保留。'
     },
     en: {
@@ -73,7 +77,7 @@
       opponentEquation: 'Your opponent makes 12 with a 1 and a 2, then adds a 6 to match the 18 in the center.',
       twoDigits: 'You can combine two number cards to make a two-digit number!',
       opponentTrade: 'Your opponent takes black 1 and 8 and puts white 1, 2 and 6 in the center.',
-      opponentKeep: 'Only two cards can stay in the center. Your opponent keeps white 1 and 2.',
+      opponentKeep: ['Only two cards can stay in the center.', ' Your opponent keeps white 1 and 2.'],
       opponentHistory: 'White 6 leaves the game. Your opponent’s last equation is at the top of the screen.',
       yourTurn: 'Now it’s your turn again.',
       waysToWin: 'You keep taking turns like this. There are two ways to win:',
@@ -104,8 +108,8 @@
       undo: 'Tap the highlighted card in the equation area to deselect it.',
       fixOperator: 'Choose the highlighted operator.',
       fixSelection: 'Choose the highlighted cards to complete this equation.',
-      handFull: 'Choose up to four hand cards. Tap a selected card to deselect it.',
-      targetFull: 'Choose up to two targets. Tap a selected target to deselect it.',
+      handFull: ['Choose up to four hand cards.', ' Tap a selected card to deselect it.'],
+      targetFull: ['Choose up to two targets.', ' Tap a selected target to deselect it.'],
       keepFull: 'Tap a selected center card again to change which two you keep.'
     }
   };
@@ -325,9 +329,15 @@
     try { storage?.setItem(STORAGE_KEY, JSON.stringify({ dontShow: preferences.dontShow === true, completed: preferences.completed === true })); } catch { /* The lesson also works without persistent storage. */ }
   }
 
+  function lineCopy(key, language) {
+    const copy = (COPY[language] || COPY.zh)[key];
+    if (Array.isArray(copy)) return { text: copy.join(''), ruleLength: copy[0].length };
+    return { text: copy, ruleLength: RULE_LINES.has(key) ? copy.length : 0 };
+  }
+
   global.MathDuelTutorial = Object.freeze({
     STORAGE_KEY, definition, lessonReview, isExpectedBoard, isFlipBranch, matchesTask, createAiMove, placePrompt,
     readPreferences, writePreferences, shouldOffer: preferences => !preferences.dontShow && !preferences.completed,
-    text: (key, language) => (COPY[language] || COPY.zh)[key]
+    lineCopy, text: (key, language) => lineCopy(key, language).text
   });
 })(typeof window !== 'undefined' ? window : globalThis);

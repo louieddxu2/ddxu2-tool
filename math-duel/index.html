@@ -11,7 +11,7 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%231e293b'/%3E%3C/svg%3E">
   <meta name="theme-color" content="#1e293b">
   <link rel="stylesheet" href="../shared/guide-spotlight.css?v=6">
-  <link rel="stylesheet" href="tabletop.css?v=2.12.5">
+  <link rel="stylesheet" href="tabletop.css?v=2.12.6">
 </head>
 
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans selection:bg-blue-200">
@@ -412,7 +412,7 @@
    <script src="rule-modes.js?v=2"></script>
   <script src="../shared/flow-guide.js?v=2"></script>
   <script src="../shared/guide-spotlight.js?v=6"></script>
-  <script src="tutorial.js?v=14"></script>
+  <script src="tutorial.js?v=15"></script>
   <script src="../shared/card-motion.js?v=2"></script>
   <script src="../shared/equation-witness.js?v=1"></script>
   <script>
@@ -2211,7 +2211,23 @@
     function makeTutorialLine(key, tag = 'p') {
       const line = document.createElement(tag);
       line.dataset.line = key;
-      const text = MathDuelTutorial.text(key, LANG);
+      const { text, ruleLength } = MathDuelTutorial.lineCopy(key, LANG);
+      let rest = text.slice(ruleLength);
+      if (ruleLength) {
+        const rule = document.createElement('strong');
+        appendTutorialText(rule, text.slice(0, ruleLength));
+        line.append(rule);
+        if (rest) {
+          const gap = rest.match(/^ +/u)?.[0] || '';
+          line.append(gap || document.createElement('wbr'));
+          rest = rest.slice(gap.length);
+        }
+      }
+      if (rest) appendTutorialText(line, rest);
+      return line;
+    }
+
+    function appendTutorialText(line, text) {
       const equation = /(\d+\s*[+＋−\-×÷]\s*\d+\s*[=＝]\s*\d+)/u;
       for (const [rowIndex, row] of text.split('\n').entries()) {
         if (rowIndex) line.append(document.createElement('br'));
@@ -2233,7 +2249,6 @@
           line.append(phrase);
         });
       }
-      return line;
     }
 
     function positionTutorialPrompt(panel, anchorElements, targets, utility, key) {

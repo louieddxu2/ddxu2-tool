@@ -57,6 +57,12 @@ async function playOpening(page) {
     '對手收下黑1、黑8到手上，而白1、2、6進到場中央。',
     '場中央只能容納2張牌，對手選擇保留白1、白2。'
   ]);
+  await expect(cue(page).locator('strong')).toHaveText('場中央只能容納2張牌，');
+  await page.locator('.utility-language').click();
+  const keep = cue(page).locator('[data-line="opponentKeep"]');
+  await expect(keep).toHaveJSProperty('innerText', 'Only two cards can stay in the center. Your opponent keeps white 1 and 2.');
+  await expect(keep.locator('strong')).toHaveText('Only two cards can stay in the center.');
+  await page.locator('.utility-language').click();
   expect((await board(page)).center).toEqual(['w1', 'w2', 'w6']);
   await expect(page.locator('.guide-spotlight[data-broad] .guide-spotlight-rings')).toHaveCSS('opacity', '0');
   await next(page).click();
@@ -69,6 +75,9 @@ async function playOpening(page) {
   await next(page).click();
   await expect(cue(page)).toContainText('獲勝的方式有兩種');
   await expect(cue(page)).toContainText('在你回合結束時，你的手牌都是對方的顏色');
+  await expect(cue(page).locator('ol li strong')).toHaveText([
+    '你的對手無法組成合法的運算。', '在你回合結束時，你的手牌都是對方的顏色。'
+  ]);
   await expect(cue(page).locator('ol')).toHaveCSS('list-style-type', 'decimal');
   await page.locator('#tutorial-back').click();
   await expect(cue(page)).not.toContainText('在你回合結束時');
@@ -113,6 +122,7 @@ for (const flipped of [true, false]) {
     await send(page).click();
     if (flipped) {
       await expect(cue(page)).toContainText('你留下了6！');
+      await expect(cue(page).locator('strong')).toHaveText('在這遊戲中，6可以轉過來當9使用！反之亦然。');
       await expect(field(page, 'b6')).toHaveAttribute('data-tutorial-focus', 'observe');
       expect((await board(page)).center).toEqual(['b6', 'w1']);
       await next(page).click();
@@ -125,6 +135,14 @@ for (const flipped of [true, false]) {
       expect((await board(page)).center).toEqual(['w4', 'w5']);
     } else {
       await expect(cue(page)).toContainText('對手出完牌，又輪到你了', { timeout: 12000 });
+      await expect(cue(page).locator('p')).toHaveText([
+        '對手出完牌，又輪到你了。',
+        '最後一個小規則：',
+        '數字6可以轉過來當作9使用，反之亦然。',
+        '有需要的話就用用看吧，教學就到這邊～'
+      ]);
+      await expect(cue(page).locator('strong')).toHaveText('數字6可以轉過來當作9使用，反之亦然。');
+      await expect(cue(page).locator('strong')).toHaveCSS('font-weight', '700');
       await expect(hand(page, 'w9')).toHaveAttribute('data-tutorial-focus', 'observe');
       expect((await board(page)).last).toBeTruthy();
     }
@@ -158,6 +176,7 @@ for (const flipped of [true, false]) {
     await expect(cue(page).locator('[data-line]')).toHaveText([
       '勝利條件：', '讓對手無法運算。', '運算完後手牌中都是對手的顏色。'
     ]);
+    await expect(cue(page).locator('ol li strong')).toHaveText(['讓對手無法運算。', '運算完後手牌中都是對手的顏色。']);
     await expect(cue(page).locator('ol')).toHaveCSS('list-style-type', 'decimal');
     const closeReview = page.locator('#tutorial-close');
     await expect(closeReview).toBeVisible();

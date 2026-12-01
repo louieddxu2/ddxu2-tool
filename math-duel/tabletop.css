@@ -404,6 +404,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 .tutorial-copy { min-height: 0; overflow: auto; line-break: strict; overflow-wrap: break-word; }
 .tutorial-copy p { margin: 0; }
 .tutorial-copy p + p { margin-top: 2px; }
+.tutorial-copy strong { font-weight: 700; }
 .tutorial-phrase { display: inline-block; max-width: 100%; vertical-align: top; }
 .tutorial-equation { white-space: nowrap; }
 .tutorial-copy :is([data-line="waysToWin"], [data-line="winConditions"], [data-line="lastRule"]) { font-weight: 700; }
@@ -416,7 +417,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 .tutorial-panel[data-mode="summary"] {
   --cue: #788981;
   max-width: calc(100vw - 16px);
-  padding: 3px 7px;
+  padding: 2px 7px;
   border: 1px solid #899d923d;
   border-radius: 7px;
   background: #fbfcf8cf;

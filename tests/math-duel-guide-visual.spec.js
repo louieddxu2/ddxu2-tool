@@ -43,9 +43,10 @@ test('keeps the full prompt readable in each language and adapts its spotlight t
       'innerText', '歡迎來到Math Duel～\n這是一款兩人對戰的數字運算卡牌遊戲。'
     );
     await expect(panel(page).locator('[data-line="welcome"] + [data-line="setup"]')).toHaveCSS('display', 'block');
+    await expect(panel(page).locator('[data-line="setup"] strong')).toContainText('白9一開始就在場中央');
     await expectReadable(page);
     await page.locator('.utility-language').click();
-    await expect(panel(page)).toContainText('White’s 9 starts in the center.');
+    await expect(panel(page).locator('[data-line="setup"] strong')).toContainText('White’s 9 starts in the center.');
     await expectReadable(page);
     await page.locator('.utility-language').click();
   }
