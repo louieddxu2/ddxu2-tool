@@ -8,7 +8,7 @@ for (const [ruleMode, score, wins] of [['CLASSIC', 0, true], ['RACE2', 1, true],
   test(`resolves the all-opposite hand in ${ruleMode} with ${score} points before the trade`, async ({ page }, testInfo) => {
     await page.addInitScript(({ ruleMode, score }) => {
       localStorage.setItem('mathDuelLang', 'zh');
-      const key = 'mathDuelState_v1.6.2';
+      const key = 'mathDuelState_v1.6.3';
       if (localStorage.getItem(key)) return;
       const card = (color, val) => ({ id: color + val, color, val });
       localStorage.setItem(key, JSON.stringify({
@@ -82,7 +82,7 @@ for (const stuckSide of ['WHITE', 'BLACK']) {
   test(`shows the solo result with no valid equation on ${stuckSide}'s turn`, async ({ page }) => {
     await page.addInitScript(stuckSide => {
       localStorage.setItem('mathDuelLang', 'zh');
-      localStorage.setItem('mathDuelState_v1.6.2', JSON.stringify({
+      localStorage.setItem('mathDuelState_v1.6.3', JSON.stringify({
         mode: 'AI_EASY', ruleMode: 'CLASSIC', turn: stuckSide, aiSide: 'WHITE', aiColor: 'w', playerColor: 'b',
         state: 'PLAYING', winner: null,
         blackHand: [{ id: 'b1', val: 1, color: 'b' }],
@@ -314,7 +314,7 @@ test('anchors deselection animation to the live card when history repeats its id
     const w3 = card('w3', 3, 'w');
     const b3 = card('b3', 3, 'b');
     localStorage.setItem('mathDuelLang', 'zh');
-    localStorage.setItem('mathDuelState_v1.6.2', JSON.stringify({
+    localStorage.setItem('mathDuelState_v1.6.3', JSON.stringify({
       mode: 'PVP',
       ruleMode: 'CLASSIC',
       turn: 'BLACK',
@@ -377,7 +377,7 @@ test('anchors deselection animation to the live card when history repeats its id
 test('reveals the AI plan in the play area before resolving it', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('mathDuelLang', 'zh');
-    localStorage.setItem('mathDuelState_v1.6.2', JSON.stringify({
+    localStorage.setItem('mathDuelState_v1.6.3', JSON.stringify({
       mode: 'AI_EASY',
       ruleMode: 'CLASSIC',
       turn: 'BLACK',

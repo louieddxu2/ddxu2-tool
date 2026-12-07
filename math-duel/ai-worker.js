@@ -36,6 +36,20 @@ function masterSearchOptions(aiColor) {
   return { maxDepth: Math.random() < 0.8 ? 3 : 4 };
 }
 
+// Grandmaster as black, first move of a classic game: one of ten openings at random, chosen with the exact solver
+// (scripts/math-duel-solver.cjs). b2+b3 and b4+b5 are the only winning first moves; the other eight lose, but leave
+// white only 1-3 winning replies out of hundreds. Pairs are card values (6 and 9 read alike, so b1+b6 also covers b1+b9).
+const GRAND_OPENING_BOOK = [[2, 3], [4, 5], [1, 6], [2, 8], [2, 7], [1, 8], [1, 7], [3, 6], [1, 5], [2, 4]];
+function pickGrandOpening(aiHand, centerCards, aiColor) {
+  if (aiColor !== 'b' || aiHand.length !== 9 || !aiHand.every(c => c.color === 'b')) return null;
+  if (centerCards.length !== 1 || centerCards[0].id !== 'w9') return null;
+  const [a, b] = GRAND_OPENING_BOOK[Math.floor(Math.random() * GRAND_OPENING_BOOK.length)];
+  const want = [`b${a}`, `b${b}`];
+  const move = generateValidMoves(aiHand, centerCards, Infinity)
+    .find(m => m.hand.length === 2 && want.every(id => m.hand.some(c => c.id === id)));
+  return move ? { ...move, forecast: { result: 'opening' } } : null;
+}
+
 // A mate score means the search proved the outcome against every reply (noise only touches non-mate evals).
 function strongForecast(score) {
   const MATE = MathDuelStrong.MATE;
@@ -320,6 +334,7 @@ self.onmessage = function(e) {
       }
     }
 
+    if (!bestMove && isGrand) bestMove = pickGrandOpening(initialState.whiteHand, initialState.centerCards, aiColor);
     if (!bestMove) bestMove = pickStrongMove(initialState.whiteHand, initialState.blackHand, initialState.centerCards, aiColor, hardBudgetMs,
       isGrand ? {} : masterSearchOptions(aiColor));
 

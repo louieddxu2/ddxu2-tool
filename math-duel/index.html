@@ -61,6 +61,7 @@
          ai_forecast_win: '🔮 AI 已算出必勝：最多再 {n} 步就贏',
          ai_forecast_win_now: '🔮 AI 已算出必勝：你已無路可走',
          ai_forecast_loss: '✨ AI 算出自己輸定了：你有必勝走法！',
+         ai_opening_book: '🎲 宗師執黑的第一手，從 10 種精選開局中隨機選出',
          ai_plan: 'AI 的行動計畫',
          move_resolving: '行動結算中...',
          discard_resolving: '正在移除多餘卡牌...',
@@ -141,6 +142,7 @@
          ai_forecast_win: '🔮 AI found a forced win within {n} moves',
          ai_forecast_win_now: '🔮 AI found a forced win: no moves left',
          ai_forecast_loss: '✨ AI sees it has lost: you can force a win!',
+         ai_opening_book: "🎲 Grandmaster's first move as Black is picked at random from 10 chosen openings",
          ai_plan: 'AI action plan',
          move_resolving: 'Resolving move...',
          discard_resolving: 'Removing extra cards...',
@@ -420,7 +422,7 @@
     // ⚙️ 系統版本控制
     // 遊戲存檔與 AI Worker 的相容版號。
     // 介面與教學資源使用各自的版本，避免清除既有對局。
-    const APP_VERSION = '1.6.2';
+    const APP_VERSION = '1.6.3';
     // ==========================================
 
     // --- 1. 載入外部 Worker 檔案 (加上版號破解快取) ---
@@ -1803,6 +1805,7 @@
     }
 
     function aiForecastText(forecast) {
+      if (forecast.result === 'opening') return t('ai_opening_book');
       if (forecast.result === 'loss') return t('ai_forecast_loss');
       return forecast.aiMovesLeft > 0 ? t('ai_forecast_win').replace('{n}', forecast.aiMovesLeft) : t('ai_forecast_win_now');
     }
