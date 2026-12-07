@@ -5,6 +5,11 @@ test.describe('卡牌翻譯圖庫 UI 互動測試', () => {
     await page.goto('/Chinese-card/index.html');
     // Wait for JS to initialize (e.g., Lucide icons, setupSmartDropdown)
     await page.waitForLoadState('domcontentloaded');
+
+    // 手機瀏覽器會顯示安裝提示並蓋住下方按鈕；先以正常操作關閉。
+    const prompt = page.locator('#pwa-prompt');
+    await prompt.getByRole('button', { name: '我了解了', exact: true }).click();
+    await expect(prompt).toHaveCount(0);
   });
 
   test('首頁載入檢查', async ({ page }) => {

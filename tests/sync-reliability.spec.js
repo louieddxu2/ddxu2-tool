@@ -46,14 +46,16 @@ test.describe('同步穩定性與環境偵測測試', () => {
         timestamp: Date.now()
       };
       
-      // 直接模擬數據注入與渲染觸發
+      // 直接模擬數據注入
       dbCards.push(mockCard);
       await idbKeyval.set("bgCards", dbCards, true);
-      
-      // 模擬 sync.js 中的 renderGallery 呼叫
-      if (typeof renderGallery === 'function') {
-          renderGallery();
-      }
+    });
+
+    // 模擬 sync.js 中的 renderGallery 呼叫。
+    // 與上方的非同步注入分開執行：同一次 evaluate 內重繪畫廊可能觸發 Chrome 回收
+    // 尚在等待的 Promise（Promise was collected），被 Playwright 誤報成頁面導向。
+    await page.evaluate(() => {
+      if (typeof renderGallery === 'function') renderGallery();
     });
 
     // 3. 驗證卡片是否自動出現在畫面上（無需手動重整）
