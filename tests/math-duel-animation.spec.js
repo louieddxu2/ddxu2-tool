@@ -21,8 +21,13 @@ for (const [ruleMode, score, wins] of [['CLASSIC', 0, true], ['RACE2', 1, true],
       }));
     }, { ruleMode, score });
     await page.goto('/math-duel/');
-    for (const id of ['b1', 'b2', 'b3']) await page.locator(`#black-hand [data-card-id="${id}"]`).click();
-    for (const id of ['w1', 'w5']) await page.locator(`#center-cards [data-card-id="${id}"]`).click();
+    for (const [zone, id] of [['black-hand', 'b1'], ['black-hand', 'b2'], ['black-hand', 'b3'], ['center-cards', 'w1'], ['center-cards', 'w5']]) {
+      // Remaining cards slide into new slots after each pick; let that motion finish so the next tap lands on the card, not its old spot.
+      await page.locator(`#${zone} [data-card-id="${id}"]`).click();
+      await expect(page.locator(`#card-motion-layer [data-card-id="${id}"]`)).toHaveCount(1);
+      await expect(page.locator('#card-motion-layer [data-card-id]')).toHaveCount(0);
+      await expect(page.locator(`#black-equation [data-card-id="${id}"]`)).toBeVisible();
+    }
     await page.locator('#black-actions [data-op="+"]').click();
     const action = page.locator('#black-actions [data-role="main-btn"]');
     await expect(page.locator('#card-motion-layer [data-card-id]')).toHaveCount(0);
